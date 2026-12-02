@@ -11,4 +11,7 @@
 
 #include "../raylib/rlgl.h"
 
+// Declarations only: rcore.c defines RCAMERA_IMPLEMENTATION and builds the functions.
+#include "../raylib/rcamera.h"
+
 #endif

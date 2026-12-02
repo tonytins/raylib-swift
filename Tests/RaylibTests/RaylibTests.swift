@@ -37,6 +37,20 @@ import Testing
     #expect(Clamp(5, 0, 1) == 1)
 }
 
+@Test func rcameraIsCallable() {
+    // rcamera's functions are math on the camera, so they run without a window.
+    var camera = Camera(position: .zero, target: Vector3(x: 0, y: 0, z: -10), up: .unitY, fovy: 45, projection: .perspective)
+    let forward = GetCameraForward(&camera)
+    #expect(forward.x == 0 && forward.y == 0 && forward.z == -1)
+
+    CameraMoveForward(&camera, 2, false)
+    #expect(camera.position.z == -2)
+    #expect(camera.target.z == -12)
+
+    CameraYaw(&camera, .pi / 2, false)
+    #expect(abs(GetCameraForward(&camera).x - -1) < 1e-5)
+}
+
 @Test func imagesWorkWithoutAWindow() {
     var image = GenImageColor(4, 2, .blue)
     defer { UnloadImage(image) }
