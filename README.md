@@ -2,42 +2,17 @@
 
 [raylib](https://www.raylib.com) for Swift, kept current by automation.
 
+raylib-swift tries to be raylib as you know it, written the way Swift is written.
+Function names, argument order, and the shape of a program stay raylib's, so raylib's
+examples, cheatsheet, and tutorials carry over line by line. Where C's types work against
+Swift (an `int` standing in for an enum, `Int32` where Swift uses `Int`, a color that's a
+macro, a function that's variadic), the Swift layer uses Swift's own types instead.
+Nothing is hidden: the whole C API is there, with raymath and rlgl, and where a Swift
+version had to take a C function's name, the C one is still a call away under a
+`RawValue` suffix. [Swift and C](#swift-and-c) covers where the two differ.
+
 raylib is vendored as source and built by SwiftPM, so there's nothing to install
-besides the system headers below. The whole C API comes through unchanged, along with
-raymath and rlgl. On top of it, a generated Swift layer adds what Swift can't import
-from raylib's header on its own:
-
-| raylib (C) | Swift |
-| --- | --- |
-| `KEY_SPACE`, `MOUSE_BUTTON_LEFT` | `KeyboardKey.space`, `MouseButton.left` |
-| `FLAG_VSYNC_HINT \| FLAG_MSAA_4X_HINT` | `[.vsyncHint, .msaa4xHint]` (an `OptionSet`) |
-| `RAYWHITE`, `LIGHTGRAY` (compound-literal macros) | `Color.rayWhite`, `Color.lightGray` |
-| `IsKeyDown(KEY_SPACE)` (takes an `int`) | `IsKeyDown(.space)` |
-| `DrawText(text, x, y, 20, color)` (C `int`, imported as `Int32`) | the same call with `Int` values; `MeasureText` returns `Int` |
-| `GetScreenWidth()`, `GetFPS()`, `TextLength(text)` (return `int` or `unsigned int`) | return `Int` |
-| `int key = GetKeyPressed()` (0 when the queue is empty) | `while let key = GetKeyPressed()`, a `KeyboardKey?`; likewise `GetCharPressed()` (`Unicode.Scalar?`) and `GetGamepadButtonPressed()` (`GamepadButton?`) |
-| `GetGestureDetected()` (returns an `int`) | returns a `Gesture` option set, empty when there's no gesture |
-| `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
-| `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
-| `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
-| `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
-
-Function names stay raylib's, so raylib's examples and cheatsheet read the same in Swift.
-
-`TextFormat` passes its format to C's `vsnprintf` unchanged, so C's rules apply: `%i` reads
-a 32-bit `Int32` (use `%ld` for Swift's `Int`), and `%s` takes a C string, not a Swift
-`String`. For plain values, string interpolation is simpler: `"Score: \(score)"`. Unlike
-raylib's, it has no 1024-byte limit and doesn't reuse static buffers.
-
-`Int` arguments are clamped to the C type's range (`Int32`, or `UInt32` for counts and
-sizes such as `LoadRandomSequence`'s) rather than trapping. Where a function takes
-arguments, the C version stays beside the Swift one under the same name. Where only the
-result changes, as with `GetScreenWidth()`, two functions with one name would make
-`let width = GetScreenWidth()` ambiguous, so the C version is renamed with a `RawValue`
-suffix: `GetScreenWidthRawValue()` still returns `Int32`, and `GetKeyPressedRawValue()` the
-plain key code. If an update leaves you with "'GetScreenWidth()' has been renamed to
-'GetScreenWidthRawValue()'", the call is in a spot that needs an `Int32`; use the `Int`
-result there instead, or call the `RawValue` form.
+besides the system headers under [Requirements](#requirements).
 
 ```swift
 import Raylib
@@ -96,6 +71,41 @@ export LIBRARY_PATH="$(brew --prefix)/lib"
 ```
 
 The built program loads the system's `libX11.so.6` at run time, not Homebrew's.
+
+## Swift and C
+
+A generated Swift layer sits on top of the C API and adds what Swift can't import from
+raylib's header on its own. Everything else is raylib's, unchanged.
+
+| raylib (C) | Swift |
+| --- | --- |
+| `KEY_SPACE`, `MOUSE_BUTTON_LEFT` | `KeyboardKey.space`, `MouseButton.left` |
+| `FLAG_VSYNC_HINT \| FLAG_MSAA_4X_HINT` | `[.vsyncHint, .msaa4xHint]` (an `OptionSet`) |
+| `RAYWHITE`, `LIGHTGRAY` (compound-literal macros) | `Color.rayWhite`, `Color.lightGray` |
+| `IsKeyDown(KEY_SPACE)` (takes an `int`) | `IsKeyDown(.space)` |
+| `DrawText(text, x, y, 20, color)` (C `int`, imported as `Int32`) | the same call with `Int` values; `MeasureText` returns `Int` |
+| `GetScreenWidth()`, `GetFPS()`, `TextLength(text)` (return `int` or `unsigned int`) | return `Int` |
+| `int key = GetKeyPressed()` (0 when the queue is empty) | `while let key = GetKeyPressed()`, a `KeyboardKey?`; likewise `GetCharPressed()` (`Unicode.Scalar?`) and `GetGamepadButtonPressed()` (`GamepadButton?`) |
+| `GetGestureDetected()` (returns an `int`) | returns a `Gesture` option set, empty when there's no gesture |
+| `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
+| `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
+| `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
+| `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
+
+`TextFormat` passes its format to C's `vsnprintf` unchanged, so C's rules apply: `%i` reads
+a 32-bit `Int32` (use `%ld` for Swift's `Int`), and `%s` takes a C string, not a Swift
+`String`. For plain values, string interpolation is simpler: `"Score: \(score)"`. Unlike
+raylib's, it has no 1024-byte limit and doesn't reuse static buffers.
+
+`Int` arguments are clamped to the C type's range (`Int32`, or `UInt32` for counts and
+sizes such as `LoadRandomSequence`'s) rather than trapping. Where a function takes
+arguments, the C version stays beside the Swift one under the same name. Where only the
+result changes, as with `GetScreenWidth()`, two functions with one name would make
+`let width = GetScreenWidth()` ambiguous, so the C version is renamed with a `RawValue`
+suffix: `GetScreenWidthRawValue()` still returns `Int32`, and `GetKeyPressedRawValue()` the
+plain key code. If an update leaves you with "'GetScreenWidth()' has been renamed to
+'GetScreenWidthRawValue()'", the call is in a spot that needs an `Int32`; use the `Int`
+result there instead, or call the `RawValue` form.
 
 ## How it's kept current
 
