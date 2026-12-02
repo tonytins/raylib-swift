@@ -14,6 +14,9 @@ from raylib's header on its own:
 | `RAYWHITE`, `LIGHTGRAY` (compound-literal macros) | `Color.rayWhite`, `Color.lightGray` |
 | `IsKeyDown(KEY_SPACE)` (takes an `int`) | `IsKeyDown(.space)` |
 | `DrawText(text, x, y, 20, color)` (C `int`, imported as `Int32`) | the same call with `Int` values; `MeasureText` returns `Int` |
+| `GetScreenWidth()`, `GetFPS()`, `TextLength(text)` (return `int` or `unsigned int`) | return `Int` |
+| `int key = GetKeyPressed()` (0 when the queue is empty) | `while let key = GetKeyPressed()`, a `KeyboardKey?`; likewise `GetCharPressed()` (`Unicode.Scalar?`) and `GetGamepadButtonPressed()` (`GamepadButton?`) |
+| `GetGestureDetected()` (returns an `int`) | returns a `Gesture` option set, empty when there's no gesture |
 | `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
 | `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
@@ -26,10 +29,15 @@ a 32-bit `Int32` (use `%ld` for Swift's `Int`), and `%s` takes a C string, not a
 `String`. For plain values, string interpolation is simpler: `"Score: \(score)"`. Unlike
 raylib's, it has no 1024-byte limit and doesn't reuse static buffers.
 
-`Int` arguments are clamped to `Int32`'s range rather than trapping. A function whose only
-`int` is its result, such as `GetScreenWidth()`, still returns `Int32`: an overload that
-differed only in its result type would make `let width = GetScreenWidth()` ambiguous. Wrap
-it as `Int(GetScreenWidth())` where you need an `Int`.
+`Int` arguments are clamped to the C type's range (`Int32`, or `UInt32` for counts and
+sizes such as `LoadRandomSequence`'s) rather than trapping. Where a function takes
+arguments, the C version stays beside the Swift one under the same name. Where only the
+result changes, as with `GetScreenWidth()`, two functions with one name would make
+`let width = GetScreenWidth()` ambiguous, so the C version is renamed with a `RawValue`
+suffix: `GetScreenWidthRawValue()` still returns `Int32`, and `GetKeyPressedRawValue()` the
+plain key code. If an update leaves you with "'GetScreenWidth()' has been renamed to
+'GetScreenWidthRawValue()'", the call is in a spot that needs an `Int32`; use the `Int`
+result there instead, or call the `RawValue` form.
 
 ```swift
 import Raylib
@@ -99,12 +107,15 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   camel-case name: `KEY_LEFT_SHIFT` becomes `leftShift`. Enums are imported open, so a
   value raylib adds later can't trap a `switch`. It also renames the struct fields in the
   generator's `Output.typedFields` table, which hold an enum as a plain `int`:
-  `Camera3D.projection` becomes `projectionRawValue` in Swift. Renaming fields this way
-  needs Swift 6.1.
+  `Camera3D.projection` becomes `projectionRawValue` in Swift. Functions whose Swift
+  overload differs only in its result are renamed the same way: `GetScreenWidth` becomes
+  `GetScreenWidthRawValue`. Renaming fields this way needs Swift 6.1.
 - **`Colors.swift`** holds raylib's color macros as `Color` constants.
-- **`Overloads.swift`** has an overload of each function that takes an `int`, taking
-  `Int` instead, or the Swift enum or option set for the parameters in the generator's
-  table (`Output.typedParameters`). An `int` result comes back as `Int`.
+- **`Overloads.swift`** has an overload of each function that takes or returns an `int`,
+  using `Int` instead. The generator's tables in `Output` cover the rest:
+  `typedParameters` take a Swift enum or option set, `countParameters` and `countResults`
+  turn `unsigned int` counts into `Int`, and `typedResults` return a Swift enum, option
+  set, or `Unicode.Scalar`.
 - **`Fields.swift`** gives each renamed field a property of its Swift type under the
   field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
   initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.
