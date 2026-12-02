@@ -45,6 +45,105 @@ public enum Output {
         ("GetPixelDataSize", "format", "PixelFormat"),
     ]
 
+    /// The `unsigned int` parameters that hold a count or a size, by function. Each takes
+    /// `Int`, clamped to `UInt32`, like an `int` parameter. Other `unsigned int` parameters
+    /// (seeds, hex colors) are bit patterns, and stay `UInt32`.
+    public static let countParameters: [(function: String, parameter: String)] = [
+        ("LoadRandomSequence", "count"),
+        ("MemAlloc", "size"),
+        ("MemRealloc", "size"),
+        ("LoadAudioStream", "sampleRate"),
+        ("LoadAudioStream", "sampleSize"),
+        ("LoadAudioStream", "channels"),
+    ]
+
+    /// The functions whose `unsigned int` result is a count or a length, returned as `Int`.
+    /// Other `unsigned int` results (hashes) stay `UInt32`.
+    public static let countResults: [String] = ["GetDirectoryFileCount", "GetDirectoryFileCountEx", "TextLength"]
+
+    /// The C name the API notes give a function whose overload differs only in its result:
+    /// `GetScreenWidth` becomes `GetScreenWidthRawValue`.
+    static func rawFunctionName(_ function: String) -> String { function + "RawValue" }
+
+    /// What the Swift overload of one function changes from the C function.
+    struct OverloadPlan {
+        var function: CFunction
+        /// Parameters that take an enum or option set, by name.
+        var typed: [String: String]
+        /// `unsigned int` parameters that take `Int`.
+        var counts: Set<String>
+        /// Whether the overload changes the result type.
+        var changesResult: Bool
+        /// Whether the overload's parameters match C's, so only the result differs. Two
+        /// functions that differ only in result make `let x = F()` ambiguous, so the API notes
+        /// rename the C function to ``rawFunctionName(_:)``.
+        var renamesC: Bool
+    }
+
+    /// The overload plan for every function that gets one, in header order. Checks the
+    /// tables against the header; an entry the header doesn't match stops the generator.
+    static func overloadPlans(
+        for header: RaylibHeader,
+        typedParameters: [(function: String, parameter: String, type: String)] = typedParameters,
+        countParameters: [(function: String, parameter: String)] = countParameters,
+        countResults: [String] = countResults
+    ) throws(GeneratorError) -> [OverloadPlan] {
+        let enumNames = Set(header.enums.map(\.name))
+        var typedByFunction: [String: [String: String]] = [:]
+        for entry in typedParameters {
+            guard enumNames.contains(entry.type) else { throw GeneratorError.unknownEnum(entry.type) }
+            typedByFunction[entry.function, default: [:]][entry.parameter] = entry.type
+        }
+        var countsByFunction: [String: Set<String>] = [:]
+        for entry in countParameters {
+            countsByFunction[entry.function, default: []].insert(entry.parameter)
+        }
+
+        var plans: [OverloadPlan] = []
+        var seen: Set<String> = []
+        for function in header.functions {
+            let typed = typedByFunction[function.name] ?? [:]
+            let counts = countsByFunction[function.name] ?? []
+            for name in typed.keys.sorted() where !function.parameters.contains(where: { $0.name == name }) {
+                throw GeneratorError.unknownParameter(function: function.name, parameter: name)
+            }
+            for name in counts.sorted() {
+                guard let parameter = function.parameters.first(where: { $0.name == name }) else {
+                    throw GeneratorError.unknownParameter(function: function.name, parameter: name)
+                }
+                guard parameter.type == "unsigned int" else {
+                    throw GeneratorError.notUnsigned(function: function.name, name: name, type: parameter.type)
+                }
+            }
+            let isCountResult = countResults.contains(function.name)
+            if isCountResult, function.returnType != "unsigned int" {
+                throw GeneratorError.notUnsigned(function: function.name, name: "result", type: function.returnType)
+            }
+            if !typed.isEmpty || !counts.isEmpty || isCountResult { seen.insert(function.name) }
+
+            let changesParameters = !typed.isEmpty || !counts.isEmpty || function.parameters.contains { $0.type == "int" }
+            let changesResult = function.returnType == "int" || isCountResult
+            guard !function.isVariadic, changesParameters || changesResult else { continue }
+            let plan = OverloadPlan(
+                function: function, typed: typed, counts: counts,
+                changesResult: changesResult, renamesC: !changesParameters)
+            // A function named in a table must get its overload; any other is skipped if
+            // the generator can't spell one of its types, and keeps only its C form.
+            if typed.isEmpty, counts.isEmpty, !isCountResult, (try? overload(plan)) == nil { continue }
+            plans.append(plan)
+        }
+        for entry in typedParameters where !seen.contains(entry.function) {
+            throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
+        }
+        for entry in countParameters where !seen.contains(entry.function) {
+            throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
+        }
+        for name in countResults where !seen.contains(name) {
+            throw GeneratorError.unknownParameter(function: name, parameter: "result")
+        }
+        return plans
+    }
+
     /// A struct field that holds an enum value as a plain C `int`. The API notes rename the
     /// C field to `<field>RawValue`, and `Fields.swift` puts a property of the Swift type
     /// under the field's own name, so `camera.projection = .perspective` reads as in C.
@@ -81,8 +180,21 @@ public enum Output {
 
     /// `CRaylib.apinotes`: imports each enum as a Swift enum or option set with camel-case
     /// case names. Enums are open (`NSEnum`), so a value raylib adds later can't trap a switch.
-    /// The fields in ``typedFields`` are renamed to make room for their typed properties.
-    public static func apiNotes(for header: RaylibHeader, typedFields: [TypedField] = typedFields) throws(GeneratorError) -> String {
+    /// The fields in ``typedFields`` are renamed to make room for their typed properties, and
+    /// the functions whose overload differs only in its result to make room for the overload.
+    /// `renamedFunctions` defaults to those the overload tables call for.
+    public static func apiNotes(
+        for header: RaylibHeader, typedFields: [TypedField] = typedFields, renamedFunctions: [CFunction]? = nil
+    ) throws(GeneratorError) -> String {
+        var renamed = renamedFunctions ?? []
+        if renamedFunctions == nil {
+            renamed = try overloadPlans(for: header).filter(\.renamesC).map(\.function)
+        }
+        var functions = ""
+        for function in renamed {
+            let labels = function.parameters.map { _ in "_:" }.joined()
+            functions += "- Name: \(function.name)\n  SwiftName: '\(rawFunctionName(function.name))(\(labels))'\n"
+        }
         for name in optionSets.sorted() where !header.enums.contains(where: { $0.name == name }) {
             throw GeneratorError.unknownEnum(name)
         }
@@ -105,7 +217,8 @@ public enum Output {
         # \(banner(header))
         ---
         Name: CRaylib
-        Tags:
+        Functions:
+        \(functions)Tags:
         \(tags)Enumerators:
         \(enumerators)
         """
@@ -134,43 +247,21 @@ public enum Output {
         """
     }
 
-    /// `Overloads.swift`: a Swift-typed overload of each function that takes an `int`.
+    /// `Overloads.swift`: a Swift-typed overload of each function that takes or returns an
+    /// `int`, or appears in one of the tables.
     ///
     /// Each `int` parameter becomes `Int`, Swift's everyday integer, and an `int` result is
-    /// returned as `Int`; the parameters in ``typedParameters`` take their enum or option set
-    /// instead. A function whose only `int` is its result gets no overload, since overloads
-    /// that differ only by result type make plain `let x = F()` ambiguous. Neither do
-    /// variadic functions or ones with a type ``swiftType(for:in:isReturn:)`` can't spell;
-    /// the C function is always there as it is.
+    /// returned as `Int`. The parameters in ``typedParameters`` take their enum or option
+    /// set, and those in ``countParameters`` take `Int`; the functions in ``countResults``
+    /// return `Int`. Variadic functions get no overload, nor do ones with a type
+    /// ``swiftType(for:in:isReturn:)`` can't spell. An overload whose parameters match C's
+    /// takes over the plain name, and the C function becomes `<name>RawValue`; any other
+    /// overload sits beside the C function, which keeps its name.
     public static func overloads(for header: RaylibHeader) throws(GeneratorError) -> String {
-        let enumNames = Set(header.enums.map(\.name))
-        var byFunction: [String: [String: String]] = [:]
-        for entry in typedParameters {
-            guard enumNames.contains(entry.type) else { throw GeneratorError.unknownEnum(entry.type) }
-            byFunction[entry.function, default: [:]][entry.parameter] = entry.type
-        }
-
         var body = ""
-        var found: Set<String> = []
-        for function in header.functions {
-            if let typed = byFunction[function.name] {
-                for parameter in typed.keys.sorted() where !function.parameters.contains(where: { $0.name == parameter }) {
-                    throw GeneratorError.unknownParameter(function: function.name, parameter: parameter)
-                }
-                body += try overload(of: function, typed: typed)
-                found.insert(function.name)
-            } else if !function.isVariadic, function.parameters.contains(where: { $0.type == "int" }) {
-                do {
-                    body += try overload(of: function, typed: [:])
-                } catch {
-                    continue
-                }
-            }
+        for plan in try overloadPlans(for: header) {
+            body += try overload(plan)
         }
-        for entry in typedParameters where !found.contains(entry.function) {
-            throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
-        }
-
         return """
         // \(banner(header))
 
@@ -180,36 +271,46 @@ public enum Output {
         """
     }
 
-    static func overload(of function: CFunction, typed: [String: String]) throws(GeneratorError) -> String {
+    static func overload(_ plan: OverloadPlan) throws(GeneratorError) -> String {
+        let function = plan.function
         var parameters: [String] = []
         var arguments: [String] = []
+        var clamped: [String] = []
         for parameter in function.parameters {
             let name = swiftIdentifier(parameter.name)
-            if let enumType = typed[parameter.name] {
+            if let enumType = plan.typed[parameter.name] {
                 parameters.append("_ \(name): \(enumType)")
                 let integer = try swiftType(for: parameter.type, in: function.name, isReturn: false)
                 arguments.append("\(integer)(truncatingIfNeeded: \(name).rawValue)")
-            } else if parameter.type == "int" {
+            } else if parameter.type == "int" || plan.counts.contains(parameter.name) {
+                let integer = try swiftType(for: parameter.type, in: function.name, isReturn: false)
                 parameters.append("_ \(name): Int")
-                arguments.append("Int32(clamping: \(name))")
+                arguments.append("\(integer)(clamping: \(name))")
+                if !clamped.contains(integer) { clamped.append(integer) }
             } else {
                 parameters.append("_ \(name): \(try swiftType(for: parameter.type, in: function.name, isReturn: false))")
                 arguments.append(name)
             }
         }
-        let call = "CRaylib.\(function.name)(\(arguments.joined(separator: ", ")))"
-        let returnsInt = function.returnType == "int"
-        let returnType = returnsInt ? "Int" : try swiftType(for: function.returnType, in: function.name, isReturn: true)
+        let cName = plan.renamesC ? rawFunctionName(function.name) : function.name
+        let call = "CRaylib.\(cName)(\(arguments.joined(separator: ", ")))"
+        let cResult = try swiftType(for: function.returnType, in: function.name, isReturn: true)
+        let returnType = plan.changesResult ? "Int" : cResult
         let arrow = returnType == "Void" ? "" : " -> \(returnType)"
         let comment = function.comment.isEmpty ? function.name : function.comment
         let doc = comment.hasSuffix(".") ? comment : comment + "."
+
+        let clampTypes = (clamped.isEmpty ? ["Int32"] : clamped).map { "`\($0)`" }.joined(separator: " or ")
+        let note = plan.renamesC
+            ? "The C function is `\(cName)`, which returns `\(cResult)`."
+            : "Calls `\(function.name)` with `Int` arguments clamped to \(clampTypes) and typed arguments' raw values."
         return """
         /// \(doc)
         ///
-        /// Calls `\(function.name)` with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+        /// \(note)
         @inlinable
         public func \(function.name)(\(parameters.joined(separator: ", ")))\(arrow) {
-            \(returnsInt ? "Int(\(call))" : call)
+            \(plan.changesResult ? "Int(\(call))" : call)
         }
 
 

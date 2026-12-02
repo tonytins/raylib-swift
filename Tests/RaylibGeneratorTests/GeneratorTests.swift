@@ -103,7 +103,7 @@ func cTypesMapToSwift(cType: String, isReturn: Bool, expected: String) throws {
 }
 
 @Test func apiNotesMarkFlagEnumsAsOptionSets() throws {
-    let notes = try Output.apiNotes(for: try RaylibHeader(parsing: sampleHeader), typedFields: [])
+    let notes = try Output.apiNotes(for: try RaylibHeader(parsing: sampleHeader), typedFields: [], renamedFunctions: [])
     #expect(notes.contains("- Name: ConfigFlags\n  EnumKind: NSOptions\n"))
     #expect(notes.contains("- Name: KeyboardKey\n  EnumKind: NSEnum\n"))
     // Quoted, or YAML would read `null` as no value.
@@ -129,7 +129,7 @@ func cTypesMapToSwift(cType: String, isReturn: Bool, expected: String) throws {
     let header = try RaylibHeader(parsing: text)
     let table: [Output.TypedField] = [("Camera3D", "projection", "CameraProjection")]
 
-    let notes = try Output.apiNotes(for: header, typedFields: table)
+    let notes = try Output.apiNotes(for: header, typedFields: table, renamedFunctions: [])
     #expect(notes.contains("- Name: Camera3D\n  Fields:\n  - Name: projection\n    SwiftName: projectionRawValue\n"))
 
     let fields = try Output.fields(for: header, typedFields: table)
@@ -146,7 +146,7 @@ func cTypesMapToSwift(cType: String, isReturn: Bool, expected: String) throws {
 ] as [(Output.TypedField, GeneratorError)])
 func typedFieldsNeedAnIntFieldInTheHeader(entry: Output.TypedField, error: GeneratorError) throws {
     let header = try RaylibHeader(parsing: sampleHeader)
-    #expect(throws: error) { try Output.apiNotes(for: header, typedFields: [entry]) }
+    #expect(throws: error) { try Output.apiNotes(for: header, typedFields: [entry], renamedFunctions: []) }
 }
 
 @Test func colorsRenderAsStaticConstants() throws {
@@ -185,25 +185,85 @@ func malformedHeadersThrow(text: String) {
     }
 }
 
+/// A header of functions that each fall under one overload rule.
+private let overloadHeader = """
+#define RAYLIB_VERSION "9.9"
+RLAPI void InitWindow(int width, int height, const char *title);  // Initialize window
+RLAPI int MeasureText(const char *text, int fontSize);           // Measure string width
+RLAPI int GetScreenWidth(void);                                   // Get current screen width
+RLAPI int TextToInteger(const char *text);                        // Get integer value from text
+RLAPI unsigned int TextLength(const char *text);                  // Get text length
+RLAPI unsigned int ComputeCRC32(unsigned char *data, int dataSize); // Compute CRC32 hash code
+RLAPI int *LoadRandomSequence(unsigned int count, int min, int max); // Load random values sequence
+RLAPI void SetRandomSeed(unsigned int seed);                      // Set the seed
+RLAPI void TraceLog(int logLevel, const char *text, ...);         // Show trace log messages
+RLAPI void LoadThing(char **names, int count);                    // A type the generator can't spell
+RLAPI int CountThings(char **names);                              // Another one, int result only
+"""
+
+private func overloadPlans(_ text: String = overloadHeader) throws -> [Output.OverloadPlan] {
+    try Output.overloadPlans(
+        for: try RaylibHeader(parsing: text), typedParameters: [],
+        countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"])
+}
+
+private func renderedOverloads() throws -> String {
+    try overloadPlans().map { try Output.overload($0) }.joined()
+}
+
 @Test func intParametersGetIntOverloads() throws {
-    let header = try RaylibHeader(parsing: """
-    #define RAYLIB_VERSION "9.9"
-    RLAPI void InitWindow(int width, int height, const char *title);  // Initialize window
-    RLAPI int MeasureText(const char *text, int fontSize);           // Measure string width
-    RLAPI int GetScreenWidth(void);                                   // Get current screen width
-    RLAPI void TraceLog(int logLevel, const char *text, ...);         // Show trace log messages
-    RLAPI void LoadThing(char **names, int count);                    // A type the generator can't spell
-    """)
-    let functions = header.functions.filter { $0.name != "TraceLog" }
-    var output = ""
-    for function in functions {
-        guard function.parameters.contains(where: { $0.type == "int" }) else { continue }
-        if let rendered = try? Output.overload(of: function, typed: [:]) { output += rendered }
-    }
+    let output = try renderedOverloads()
     #expect(output.contains("public func InitWindow(_ width: Int, _ height: Int, _ title: UnsafePointer<CChar>) {"))
     #expect(output.contains("CRaylib.InitWindow(Int32(clamping: width), Int32(clamping: height), title)"))
     #expect(output.contains("public func MeasureText(_ text: UnsafePointer<CChar>, _ fontSize: Int) -> Int {"))
     #expect(output.contains("Int(CRaylib.MeasureText(text, Int32(clamping: fontSize)))"))
-    #expect(!output.contains("GetScreenWidth"))
+    #expect(!output.contains("TraceLog"))
     #expect(!output.contains("LoadThing"))
+}
+
+@Test func resultOnlyOverloadsTakeTheNameAndRenameTheCFunction() throws {
+    let plans = try overloadPlans()
+    // Overloads whose parameters differ from C's sit beside it; the rest replace its name.
+    #expect(plans.filter(\.renamesC).map(\.function.name) == ["GetScreenWidth", "TextToInteger", "TextLength"])
+
+    let output = try renderedOverloads()
+    #expect(output.contains("public func GetScreenWidth() -> Int {\n    Int(CRaylib.GetScreenWidthRawValue())\n}"))
+    #expect(output.contains("The C function is `GetScreenWidthRawValue`, which returns `Int32`."))
+    #expect(output.contains("public func TextLength(_ text: UnsafePointer<CChar>) -> Int {\n    Int(CRaylib.TextLengthRawValue(text))\n}"))
+    // Hashes and seeds are bit patterns; their unsigned int stays UInt32.
+    #expect(output.contains("public func ComputeCRC32(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -> UInt32 {"))
+    #expect(!output.contains("SetRandomSeed"))
+    // A function the generator can't spell keeps its C form and its C name.
+    #expect(!output.contains("CountThings"))
+
+    // The sample header has the enums the API notes check for.
+    let notes = try Output.apiNotes(
+        for: try RaylibHeader(parsing: sampleHeader), typedFields: [],
+        renamedFunctions: plans.filter(\.renamesC).map(\.function))
+    #expect(notes.contains("Functions:\n- Name: GetScreenWidth\n  SwiftName: 'GetScreenWidthRawValue()'\n"))
+    #expect(notes.contains("- Name: TextLength\n  SwiftName: 'TextLengthRawValue(_:)'\n"))
+}
+
+@Test func countParametersTakeIntClampedToUInt32() throws {
+    let output = try renderedOverloads()
+    #expect(output.contains("public func LoadRandomSequence(_ count: Int, _ min: Int, _ max: Int) -> UnsafeMutablePointer<Int32>? {"))
+    #expect(output.contains("CRaylib.LoadRandomSequence(UInt32(clamping: count), Int32(clamping: min), Int32(clamping: max))"))
+    #expect(output.contains("with `Int` arguments clamped to `UInt32` or `Int32`"))
+}
+
+@Test(arguments: [
+    // The parameter is gone.
+    ([("LoadRandomSequence", "total")], [], GeneratorError.unknownParameter(function: "LoadRandomSequence", parameter: "total")),
+    // The parameter is a signed int now.
+    ([("LoadRandomSequence", "min")], [], GeneratorError.notUnsigned(function: "LoadRandomSequence", name: "min", type: "int")),
+    // The function is gone.
+    ([], ["TextSize"], GeneratorError.unknownParameter(function: "TextSize", parameter: "result")),
+    // The result isn't unsigned.
+    ([], ["GetScreenWidth"], GeneratorError.notUnsigned(function: "GetScreenWidth", name: "result", type: "int")),
+] as [([(function: String, parameter: String)], [String], GeneratorError)])
+func countTablesNeedUnsignedIntsInTheHeader(parameters: [(function: String, parameter: String)], results: [String], error: GeneratorError) throws {
+    let header = try RaylibHeader(parsing: overloadHeader)
+    #expect(throws: error) {
+        try Output.overloadPlans(for: header, typedParameters: [], countParameters: parameters, countResults: results)
+    }
 }

@@ -76,6 +76,27 @@ import Testing
     #expect(GetImageColor(image, x, 1) == .red)
 }
 
+@Test func resultOnlyFunctionsReturnIntAndKeepTheirCForm() {
+    // No annotations: plain `let` picks the Int overload, which these checks pin down.
+    let length = TextLength("raylib")
+    let number = TextToInteger("-42")
+    let width = GetScreenWidth()
+    #expect(length == 6 && type(of: length) == Int.self)
+    #expect(number == -42 && type(of: number) == Int.self)
+    #expect(type(of: width) == Int.self)
+
+    // The C functions are still there under their RawValue names.
+    #expect(TextLengthRawValue("raylib") == UInt32(6))
+    #expect(TextToIntegerRawValue("-42") == Int32(-42))
+}
+
+@Test func countParametersTakeInt() throws {
+    let count = 5
+    let sequence = try #require(LoadRandomSequence(count, 1, 5))
+    defer { UnloadRandomSequence(sequence) }
+    #expect(Set(UnsafeBufferPointer(start: sequence, count: count)) == [1, 2, 3, 4, 5])
+}
+
 @Test func intArgumentsClampInsteadOfTrapping() {
     var image = GenImageColor(2, 2, .blue)
     defer { UnloadImage(image) }
