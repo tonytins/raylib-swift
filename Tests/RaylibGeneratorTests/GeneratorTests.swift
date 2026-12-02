@@ -204,7 +204,7 @@ RLAPI int CountThings(char **names);                              // Another one
 private func overloadPlans(_ text: String = overloadHeader) throws -> [Output.OverloadPlan] {
     try Output.overloadPlans(
         for: try RaylibHeader(parsing: text), typedParameters: [],
-        countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"])
+        countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"], typedResults: [])
 }
 
 private func renderedOverloads() throws -> String {
@@ -255,15 +255,65 @@ private func renderedOverloads() throws -> String {
     // The parameter is gone.
     ([("LoadRandomSequence", "total")], [], GeneratorError.unknownParameter(function: "LoadRandomSequence", parameter: "total")),
     // The parameter is a signed int now.
-    ([("LoadRandomSequence", "min")], [], GeneratorError.notUnsigned(function: "LoadRandomSequence", name: "min", type: "int")),
+    ([("LoadRandomSequence", "min")], [], GeneratorError.wrongType(function: "LoadRandomSequence", name: "min", type: "int", expected: "unsigned int")),
     // The function is gone.
     ([], ["TextSize"], GeneratorError.unknownParameter(function: "TextSize", parameter: "result")),
     // The result isn't unsigned.
-    ([], ["GetScreenWidth"], GeneratorError.notUnsigned(function: "GetScreenWidth", name: "result", type: "int")),
+    ([], ["GetScreenWidth"], GeneratorError.wrongType(function: "GetScreenWidth", name: "result", type: "int", expected: "unsigned int")),
 ] as [([(function: String, parameter: String)], [String], GeneratorError)])
 func countTablesNeedUnsignedIntsInTheHeader(parameters: [(function: String, parameter: String)], results: [String], error: GeneratorError) throws {
     let header = try RaylibHeader(parsing: overloadHeader)
     #expect(throws: error) {
-        try Output.overloadPlans(for: header, typedParameters: [], countParameters: parameters, countResults: results)
+        try Output.overloadPlans(
+            for: header, typedParameters: [], countParameters: parameters, countResults: results, typedResults: [])
+    }
+}
+
+/// The sample header, which has the enums, plus functions that return one as an `int`.
+private let typedResultHeader = sampleHeader + "\n" + """
+RLAPI int GetKeyPressed(void);       // Get key pressed (keycode), returns 0 when the queue is empty
+RLAPI int GetCharPressed(void);      // Get char pressed (unicode), returns 0 when the queue is empty
+RLAPI int GetGestureDetected(void);  // Get latest detected gesture
+RLAPI float GetFrameTime(void);      // Get time in seconds for last frame drawn
+"""
+
+@Test func typedResultsReturnTheirSwiftType() throws {
+    let plans = try Output.overloadPlans(
+        for: try RaylibHeader(parsing: typedResultHeader), typedParameters: [], countParameters: [], countResults: [],
+        typedResults: [("GetKeyPressed", "KeyboardKey"), ("GetCharPressed", "Unicode.Scalar"), ("GetGestureDetected", "Gesture")])
+    #expect(plans.filter(\.renamesC).map(\.function.name) == ["GetKeyPressed", "GetCharPressed", "GetGestureDetected"])
+    let output = try plans.map { try Output.overload($0) }.joined()
+
+    // An enum is optional, nil for raylib's 0.
+    #expect(output.contains("""
+        public func GetKeyPressed() -> KeyboardKey? {
+            let raw = CRaylib.GetKeyPressedRawValue()
+            return raw == 0 ? nil : KeyboardKey(rawValue: KeyboardKey.RawValue(truncatingIfNeeded: raw))
+        }
+        """))
+    #expect(output.contains("Returns `nil` where it returns 0."))
+    #expect(output.contains("""
+        public func GetCharPressed() -> Unicode.Scalar? {
+            let raw = CRaylib.GetCharPressedRawValue()
+            return raw == 0 ? nil : Unicode.Scalar(UInt32(truncatingIfNeeded: raw))
+        }
+        """))
+    // An option set isn't: empty already means none.
+    #expect(output.contains("""
+        public func GetGestureDetected() -> Gesture {
+            Gesture(rawValue: Gesture.RawValue(truncatingIfNeeded: CRaylib.GetGestureDetectedRawValue()))
+        }
+        """))
+}
+
+@Test(arguments: [
+    (("GetKeyPressed", "NoSuchEnum"), GeneratorError.unknownEnum("NoSuchEnum")),
+    (("GetKeyReleased", "KeyboardKey"), GeneratorError.unknownParameter(function: "GetKeyReleased", parameter: "result")),
+    (("GetFrameTime", "KeyboardKey"), GeneratorError.wrongType(function: "GetFrameTime", name: "result", type: "float", expected: "int")),
+] as [((function: String, type: String), GeneratorError)])
+func typedResultsNeedAnIntResultInTheHeader(entry: (function: String, type: String), error: GeneratorError) throws {
+    let header = try RaylibHeader(parsing: typedResultHeader)
+    #expect(throws: error) {
+        try Output.overloadPlans(for: header, typedParameters: [], countParameters: [], countResults: [], typedResults: [entry])
     }
 }

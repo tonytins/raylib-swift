@@ -19,8 +19,8 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
     case unknownField(structure: String, field: String)
     /// A typed-field table entry's field is no longer a plain `int`.
     case untypedField(structure: String, field: String, type: String)
-    /// A count-table entry's parameter or result (`name`) is no longer an `unsigned int`.
-    case notUnsigned(function: String, name: String, type: String)
+    /// A table entry's parameter or result (`name`) is now `type`, not the `expected` C type.
+    case wrongType(function: String, name: String, type: String, expected: String)
     /// A C type the generator has no Swift spelling for.
     case unsupportedType(function: String, type: String)
     /// A file couldn't be read or written.
@@ -46,8 +46,8 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
             "raylib.h has no field '\(field)' on struct \(structure); update Output.typedFields"
         case .untypedField(let structure, let field, let type):
             "\(structure).\(field) is now '\(type)', not int; update Output.typedFields"
-        case .notUnsigned(let function, let name, let type):
-            "\(function)'s \(name) is now '\(type)', not unsigned int; update Output's count tables"
+        case .wrongType(let function, let name, let type, let expected):
+            "\(function)'s \(name) is now '\(type)', not \(expected); update Output's tables"
         case .unsupportedType(let function, let type):
             "\(function): no Swift spelling for C type '\(type)'"
         case .io(let path, let reason):

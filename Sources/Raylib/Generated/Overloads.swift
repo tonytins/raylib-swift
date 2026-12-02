@@ -532,18 +532,20 @@ public func IsKeyUp(_ key: KeyboardKey) -> Bool {
 
 /// Get key pressed (keycode), call it multiple times for keys queued, returns 0 when the queue is empty.
 ///
-/// The C function is `GetKeyPressedRawValue`, which returns `Int32`.
+/// The C function is `GetKeyPressedRawValue`, which returns `Int32`. Returns `nil` where it returns 0.
 @inlinable
-public func GetKeyPressed() -> Int {
-    Int(CRaylib.GetKeyPressedRawValue())
+public func GetKeyPressed() -> KeyboardKey? {
+    let raw = CRaylib.GetKeyPressedRawValue()
+    return raw == 0 ? nil : KeyboardKey(rawValue: KeyboardKey.RawValue(truncatingIfNeeded: raw))
 }
 
 /// Get char pressed (unicode), call it multiple times for chars queued, returns 0 when the queue is empty.
 ///
-/// The C function is `GetCharPressedRawValue`, which returns `Int32`.
+/// The C function is `GetCharPressedRawValue`, which returns `Int32`. Returns `nil` where it returns 0.
 @inlinable
-public func GetCharPressed() -> Int {
-    Int(CRaylib.GetCharPressedRawValue())
+public func GetCharPressed() -> Unicode.Scalar? {
+    let raw = CRaylib.GetCharPressedRawValue()
+    return raw == 0 ? nil : Unicode.Scalar(UInt32(truncatingIfNeeded: raw))
 }
 
 /// Get name of a QWERTY key on the current keyboard layout (eg returns string 'q' for KEY_A on an AZERTY keyboard).
@@ -612,10 +614,11 @@ public func IsGamepadButtonUp(_ gamepad: Int, _ button: GamepadButton) -> Bool {
 
 /// Get the last gamepad button pressed.
 ///
-/// The C function is `GetGamepadButtonPressedRawValue`, which returns `Int32`.
+/// The C function is `GetGamepadButtonPressedRawValue`, which returns `Int32`. Returns `nil` where it returns 0.
 @inlinable
-public func GetGamepadButtonPressed() -> Int {
-    Int(CRaylib.GetGamepadButtonPressedRawValue())
+public func GetGamepadButtonPressed() -> GamepadButton? {
+    let raw = CRaylib.GetGamepadButtonPressedRawValue()
+    return raw == 0 ? nil : GamepadButton(rawValue: GamepadButton.RawValue(truncatingIfNeeded: raw))
 }
 
 /// Get axis count for a gamepad.
@@ -782,8 +785,8 @@ public func IsGestureDetected(_ gesture: Gesture) -> Bool {
 ///
 /// The C function is `GetGestureDetectedRawValue`, which returns `Int32`.
 @inlinable
-public func GetGestureDetected() -> Int {
-    Int(CRaylib.GetGestureDetectedRawValue())
+public func GetGestureDetected() -> Gesture {
+    Gesture(rawValue: Gesture.RawValue(truncatingIfNeeded: CRaylib.GetGestureDetectedRawValue()))
 }
 
 /// Update camera position for selected mode.

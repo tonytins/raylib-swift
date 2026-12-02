@@ -90,6 +90,17 @@ import Testing
     #expect(TextToIntegerRawValue("-42") == Int32(-42))
 }
 
+@Test func typedResultsAreNilOrEmptyWithNothingQueued() {
+    // With no window, raylib's input queues are empty and these return 0 in C.
+    let key: KeyboardKey? = GetKeyPressed()
+    let character: Unicode.Scalar? = GetCharPressed()
+    let button: GamepadButton? = GetGamepadButtonPressed()
+    let gesture: Gesture = GetGestureDetected()
+    #expect(key == nil && character == nil && button == nil)
+    #expect(gesture.isEmpty)
+    #expect(GetKeyPressedRawValue() == 0)
+}
+
 @Test func countParametersTakeInt() throws {
     let count = 5
     let sequence = try #require(LoadRandomSequence(count, 1, 5))
