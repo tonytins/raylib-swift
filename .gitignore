@@ -2,3 +2,6 @@
 .swiftpm/
 /Packages
 /*.png
+
+# Personal notes and nested work in progress (also ignored globally).
+*.local
