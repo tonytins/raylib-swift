@@ -204,7 +204,7 @@ RLAPI int CountThings(char **names);                              // Another one
 private func overloadPlans(_ text: String = overloadHeader) throws -> [Output.OverloadPlan] {
     try Output.overloadPlans(
         for: try RaylibHeader(parsing: text), typedParameters: [],
-        countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"], typedResults: [])
+        countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"], typedResults: [], nullableParameters: [], bitPatternResults: [])
 }
 
 private func renderedOverloads() throws -> String {
@@ -214,17 +214,21 @@ private func renderedOverloads() throws -> String {
 @Test func intParametersGetIntOverloads() throws {
     let output = try renderedOverloads()
     #expect(output.contains("public func InitWindow(_ width: Int, _ height: Int, _ title: UnsafePointer<CChar>) {"))
-    #expect(output.contains("CRaylib.InitWindow(Int32(clamping: width), Int32(clamping: height), title)"))
+    #expect(output.contains("CRaylib.InitWindowRawValue(Int32(clamping: width), Int32(clamping: height), title)"))
     #expect(output.contains("public func MeasureText(_ text: UnsafePointer<CChar>, _ fontSize: Int) -> Int {"))
-    #expect(output.contains("Int(CRaylib.MeasureText(text, Int32(clamping: fontSize)))"))
+    #expect(output.contains("Int(CRaylib.MeasureTextRawValue(text, Int32(clamping: fontSize)))"))
+    #expect(output.contains("Calls the C function, `InitWindowRawValue`, with `Int` arguments clamped to `Int32`"))
     #expect(!output.contains("TraceLog"))
     #expect(!output.contains("LoadThing"))
 }
 
-@Test func resultOnlyOverloadsTakeTheNameAndRenameTheCFunction() throws {
+@Test func everyOverloadTakesTheNameAndRenamesTheCFunction() throws {
     let plans = try overloadPlans()
-    // Overloads whose parameters differ from C's sit beside it; the rest replace its name.
-    #expect(plans.filter(\.renamesC).map(\.function.name) == ["GetScreenWidth", "TextToInteger", "TextLength"])
+    // With both visible, a call the overload doesn't fit would quietly pick the C function.
+    #expect(plans.map(\.function.name) == [
+        "InitWindow", "MeasureText", "GetScreenWidth", "TextToInteger", "TextLength", "ComputeCRC32", "LoadRandomSequence",
+    ])
+    #expect(plans.filter { !$0.changesParameters }.map(\.function.name) == ["GetScreenWidth", "TextToInteger", "TextLength"])
 
     let output = try renderedOverloads()
     #expect(output.contains("public func GetScreenWidth() -> Int {\n    Int(CRaylib.GetScreenWidthRawValue())\n}"))
@@ -239,15 +243,18 @@ private func renderedOverloads() throws -> String {
     // The sample header has the enums the API notes check for.
     let notes = try Output.apiNotes(
         for: try RaylibHeader(parsing: sampleHeader), typedFields: [],
-        renamedFunctions: plans.filter(\.renamesC).map(\.function))
-    #expect(notes.contains("Functions:\n- Name: GetScreenWidth\n  SwiftName: 'GetScreenWidthRawValue()'\n"))
+        renamedFunctions: plans.map(\.function))
+    #expect(notes.contains("Functions:\n- Name: InitWindow\n  SwiftName: 'InitWindowRawValue(_:_:_:)'\n"))
+    #expect(notes.contains("- Name: GetScreenWidth\n  SwiftName: 'GetScreenWidthRawValue()'\n"))
     #expect(notes.contains("- Name: TextLength\n  SwiftName: 'TextLengthRawValue(_:)'\n"))
+    // Functions without an overload keep their C name.
+    #expect(!notes.contains("TraceLog") && !notes.contains("CountThings") && !notes.contains("SetRandomSeed"))
 }
 
 @Test func countParametersTakeIntClampedToUInt32() throws {
     let output = try renderedOverloads()
     #expect(output.contains("public func LoadRandomSequence(_ count: Int, _ min: Int, _ max: Int) -> UnsafeMutablePointer<Int32>? {"))
-    #expect(output.contains("CRaylib.LoadRandomSequence(UInt32(clamping: count), Int32(clamping: min), Int32(clamping: max))"))
+    #expect(output.contains("CRaylib.LoadRandomSequenceRawValue(UInt32(clamping: count), Int32(clamping: min), Int32(clamping: max))"))
     #expect(output.contains("with `Int` arguments clamped to `UInt32` or `Int32`"))
 }
 
@@ -265,7 +272,7 @@ func countTablesNeedUnsignedIntsInTheHeader(parameters: [(function: String, para
     let header = try RaylibHeader(parsing: overloadHeader)
     #expect(throws: error) {
         try Output.overloadPlans(
-            for: header, typedParameters: [], countParameters: parameters, countResults: results, typedResults: [])
+            for: header, typedParameters: [], countParameters: parameters, countResults: results, typedResults: [], nullableParameters: [], bitPatternResults: [])
     }
 }
 
@@ -280,8 +287,8 @@ RLAPI float GetFrameTime(void);      // Get time in seconds for last frame drawn
 @Test func typedResultsReturnTheirSwiftType() throws {
     let plans = try Output.overloadPlans(
         for: try RaylibHeader(parsing: typedResultHeader), typedParameters: [], countParameters: [], countResults: [],
-        typedResults: [("GetKeyPressed", "KeyboardKey"), ("GetCharPressed", "Unicode.Scalar"), ("GetGestureDetected", "Gesture")])
-    #expect(plans.filter(\.renamesC).map(\.function.name) == ["GetKeyPressed", "GetCharPressed", "GetGestureDetected"])
+        typedResults: [("GetKeyPressed", "KeyboardKey"), ("GetCharPressed", "Unicode.Scalar"), ("GetGestureDetected", "Gesture")], nullableParameters: [], bitPatternResults: [])
+    #expect(plans.filter { !$0.changesParameters }.map(\.function.name) == ["GetKeyPressed", "GetCharPressed", "GetGestureDetected"])
     let output = try plans.map { try Output.overload($0) }.joined()
 
     // An enum is optional, nil for raylib's 0.
@@ -314,6 +321,55 @@ RLAPI float GetFrameTime(void);      // Get time in seconds for last frame drawn
 func typedResultsNeedAnIntResultInTheHeader(entry: (function: String, type: String), error: GeneratorError) throws {
     let header = try RaylibHeader(parsing: typedResultHeader)
     #expect(throws: error) {
-        try Output.overloadPlans(for: header, typedParameters: [], countParameters: [], countResults: [], typedResults: [entry])
+        try Output.overloadPlans(for: header, typedParameters: [], countParameters: [], countResults: [], typedResults: [entry], nullableParameters: [], bitPatternResults: [])
     }
+}
+
+/// Functions for the nullable-parameter and bit-pattern tables.
+private let pointerHeader = """
+#define RAYLIB_VERSION "9.9"
+RLAPI Font LoadFontEx(const char *fileName, int fontSize, const int *codepoints, int codepointCount); // Load font
+RLAPI int ColorToInt(Color color);                                // Get hexadecimal value for a Color (0xRRGGBBAA)
+RLAPI int GetFPS(void);                                           // Get current FPS
+"""
+
+private func pointerPlans(
+    nullable: [(function: String, parameter: String)] = [("LoadFontEx", "codepoints")],
+    bitPatterns: [String] = ["ColorToInt"]
+) throws -> [Output.OverloadPlan] {
+    try Output.overloadPlans(
+        for: try RaylibHeader(parsing: pointerHeader), typedParameters: [], countParameters: [], countResults: [],
+        typedResults: [], nullableParameters: nullable, bitPatternResults: bitPatterns)
+}
+
+@Test func nullableParametersTakeAnOptionalAndOthersDont() throws {
+    let output = try pointerPlans().map { try Output.overload($0) }.joined()
+    #expect(output.contains(
+        "public func LoadFontEx(_ fileName: UnsafePointer<CChar>, _ fontSize: Int, _ codepoints: UnsafePointer<Int32>?, _ codepointCount: Int) -> Font {"))
+}
+
+@Test func bitPatternResultsKeepTheirBitsAsUInt32() throws {
+    let output = try pointerPlans().map { try Output.overload($0) }.joined()
+    #expect(output.contains("public func ColorToInt(_ color: Color) -> UInt32 {\n    UInt32(bitPattern: CRaylib.ColorToIntRawValue(color))\n}"))
+    #expect(output.contains("Returns the same bits as `UInt32`."))
+    // A plain int result is still an Int.
+    #expect(output.contains("public func GetFPS() -> Int {"))
+}
+
+@Test(arguments: [
+    // The parameter is gone.
+    ([("LoadFontEx", "glyphs")], [], GeneratorError.unknownParameter(function: "LoadFontEx", parameter: "glyphs")),
+    // The parameter isn't a pointer.
+    ([("LoadFontEx", "fontSize")], [], GeneratorError.wrongType(function: "LoadFontEx", name: "fontSize", type: "int", expected: "a pointer")),
+    // The function is gone.
+    ([("LoadFontData", "codepoints")], [], GeneratorError.unknownParameter(function: "LoadFontData", parameter: "codepoints")),
+    // The result isn't an int.
+    ([], ["LoadFontEx"], GeneratorError.wrongType(function: "LoadFontEx", name: "result", type: "Font", expected: "int")),
+    // The function is gone.
+    ([], ["ColorToHex"], GeneratorError.unknownParameter(function: "ColorToHex", parameter: "result")),
+] as [([(function: String, parameter: String)], [String], GeneratorError)])
+func pointerTablesNeedAMatchInTheHeader(
+    nullable: [(function: String, parameter: String)], bitPatterns: [String], error: GeneratorError
+) throws {
+    #expect(throws: error) { try pointerPlans(nullable: nullable, bitPatterns: bitPatterns) }
 }

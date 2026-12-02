@@ -126,6 +126,33 @@ import ucrt
     #expect(GetImageColor(image, 0, 0) == .blue)
 }
 
+@Test func overloadedFunctionsHideTheirCFormBehindRawValue() {
+    // Only the Swift overload has the plain name, so a call it doesn't fit is an error
+    // rather than a quiet fallback to C. `.zero` used to be ambiguous with `Int32.zero`.
+    #expect(!IsKeyDown(.zero))
+    let loadFont: (UnsafePointer<CChar>, Int, UnsafePointer<Int32>?, Int) -> Font = LoadFontEx
+    let loadFontData: (UnsafePointer<UInt8>, Int, Int, UnsafePointer<Int32>?, Int, FontType, UnsafeMutablePointer<Int32>)
+        -> UnsafeMutablePointer<GlyphInfo>? = LoadFontData
+    _ = (loadFont, loadFontData)
+
+    // The C functions are still there.
+    var image = GenImageColor(2, 2, .blank)
+    defer { UnloadImage(image) }
+    ImageDrawPixelRawValue(&image, Int32(1), Int32(1), .red)
+    #expect(GetImageColorRawValue(image, Int32(1), Int32(1)) == .red)
+    #expect(!IsKeyDownRawValue(Int32(KeyboardKey.zero.rawValue)))
+}
+
+@Test func colorToIntKeepsTheBitsAsUInt32() {
+    let packed = ColorToInt(.red)
+    #expect(packed == 0xE62937FF)
+    #expect(String(packed, radix: 16) == "e62937ff")
+    #expect(GetColor(packed) == .red)
+    #expect(ColorToInt(.blank) == 0)
+    // C's int is negative for this color.
+    #expect(ColorToIntRawValue(.red) == Int32(bitPattern: 0xE62937FF))
+}
+
 @Test func typedOverloadsTakeIntForTheirOtherParameters() {
     let gamepad: Int = 0
     // No gamepad is connected in tests, so this reads as not pressed.

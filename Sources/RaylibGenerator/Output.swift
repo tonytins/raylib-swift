@@ -43,6 +43,18 @@ public enum Output {
         ("GetPixelColor", "format", "PixelFormat"),
         ("SetPixelColor", "format", "PixelFormat"),
         ("GetPixelDataSize", "format", "PixelFormat"),
+        ("LoadFontData", "type", "FontType"),
+    ]
+
+    /// The pointer parameters raylib gives a meaning to `NULL` for, by function: "the default
+    /// characters" for codepoints, "no filter" for a file filter. Each is optional in the
+    /// overload. Other pointer parameters aren't, so `nil` can't reach a function that
+    /// doesn't expect it, even where raylib happens to check for it.
+    public static let nullableParameters: [(function: String, parameter: String)] = [
+        ("LoadFontEx", "codepoints"),
+        ("LoadFontFromMemory", "codepoints"),
+        ("LoadFontData", "codepoints"),
+        ("GetDirectoryFileCountEx", "filter"),
     ]
 
     /// The `unsigned int` parameters that hold a count or a size, by function. Each takes
@@ -61,6 +73,11 @@ public enum Output {
     /// Other `unsigned int` results (hashes) stay `UInt32`.
     public static let countResults: [String] = ["GetDirectoryFileCount", "GetDirectoryFileCountEx", "TextLength"]
 
+    /// The functions whose `int` result is a bit pattern, returned as `UInt32` with the same
+    /// bits. `ColorToInt` packs `0xRRGGBBAA`, which C's `int` makes negative for any red of
+    /// 128 or more; as `UInt32` it prints as hex and goes straight back into `GetColor`.
+    public static let bitPatternResults: [String] = ["ColorToInt"]
+
     /// The functions whose `int` result holds an enum, option set or character, by function.
     /// An option set is returned as is, empty when nothing is set. An enum or
     /// `Unicode.Scalar` is optional, and `nil` where raylib returns 0 for "nothing queued";
@@ -72,8 +89,8 @@ public enum Output {
         ("GetGestureDetected", "Gesture"),
     ]
 
-    /// The C name the API notes give a function whose overload differs only in its result:
-    /// `GetScreenWidth` becomes `GetScreenWidthRawValue`.
+    /// The C name the API notes give every function that has an overload: `GetScreenWidth`
+    /// becomes `GetScreenWidthRawValue`.
     static func rawFunctionName(_ function: String) -> String { function + "RawValue" }
 
     /// What the Swift overload of one function changes from the C function.
@@ -83,14 +100,15 @@ public enum Output {
         var typed: [String: String]
         /// `unsigned int` parameters that take `Int`.
         var counts: Set<String>
+        /// Pointer parameters that take an optional.
+        var nullable: Set<String> = []
         /// Whether the overload changes the result type.
         var changesResult: Bool
-        /// The result's Swift type, from ``typedResults``; `nil` for `Int`.
+        /// The result's Swift type, from ``typedResults``, or `UInt32` for one of
+        /// ``bitPatternResults``; `nil` for `Int`.
         var typedResult: String?
-        /// Whether the overload's parameters match C's, so only the result differs. Two
-        /// functions that differ only in result make `let x = F()` ambiguous, so the API notes
-        /// rename the C function to ``rawFunctionName(_:)``.
-        var renamesC: Bool
+        /// Whether any parameter's type differs from C's; otherwise only the result does.
+        var changesParameters: Bool
     }
 
     /// The overload plan for every function that gets one, in header order. Checks the
@@ -100,7 +118,9 @@ public enum Output {
         typedParameters: [(function: String, parameter: String, type: String)] = typedParameters,
         countParameters: [(function: String, parameter: String)] = countParameters,
         countResults: [String] = countResults,
-        typedResults: [(function: String, type: String)] = typedResults
+        typedResults: [(function: String, type: String)] = typedResults,
+        nullableParameters: [(function: String, parameter: String)] = nullableParameters,
+        bitPatternResults: [String] = bitPatternResults
     ) throws(GeneratorError) -> [OverloadPlan] {
         let enumNames = Set(header.enums.map(\.name))
         var typedByFunction: [String: [String: String]] = [:]
@@ -119,12 +139,17 @@ public enum Output {
         for entry in countParameters {
             countsByFunction[entry.function, default: []].insert(entry.parameter)
         }
+        var nullableByFunction: [String: Set<String>] = [:]
+        for entry in nullableParameters {
+            nullableByFunction[entry.function, default: []].insert(entry.parameter)
+        }
 
         var plans: [OverloadPlan] = []
         var seen: Set<String> = []
         for function in header.functions {
             let typed = typedByFunction[function.name] ?? [:]
             let counts = countsByFunction[function.name] ?? []
+            let nullable = nullableByFunction[function.name] ?? []
             for name in typed.keys.sorted() where !function.parameters.contains(where: { $0.name == name }) {
                 throw GeneratorError.unknownParameter(function: function.name, parameter: name)
             }
@@ -136,23 +161,33 @@ public enum Output {
                     throw GeneratorError.wrongType(function: function.name, name: name, type: parameter.type, expected: "unsigned int")
                 }
             }
+            for name in nullable.sorted() {
+                guard let parameter = function.parameters.first(where: { $0.name == name }) else {
+                    throw GeneratorError.unknownParameter(function: function.name, parameter: name)
+                }
+                guard parameter.type.hasSuffix("*") else {
+                    throw GeneratorError.wrongType(function: function.name, name: name, type: parameter.type, expected: "a pointer")
+                }
+            }
             let isCountResult = countResults.contains(function.name)
             if isCountResult, function.returnType != "unsigned int" {
                 throw GeneratorError.wrongType(function: function.name, name: "result", type: function.returnType, expected: "unsigned int")
             }
-            let typedResult = typedResultByFunction[function.name]
+            let isBitPattern = bitPatternResults.contains(function.name)
+            let typedResult = isBitPattern ? "UInt32" : typedResultByFunction[function.name]
             if typedResult != nil, function.returnType != "int" {
                 throw GeneratorError.wrongType(function: function.name, name: "result", type: function.returnType, expected: "int")
             }
-            let isInTable = !typed.isEmpty || !counts.isEmpty || isCountResult || typedResult != nil
+            let isInTable = !typed.isEmpty || !counts.isEmpty || !nullable.isEmpty || isCountResult || typedResult != nil
             if isInTable { seen.insert(function.name) }
 
-            let changesParameters = !typed.isEmpty || !counts.isEmpty || function.parameters.contains { $0.type == "int" }
+            let changesParameters = !typed.isEmpty || !counts.isEmpty || !nullable.isEmpty
+                || function.parameters.contains { $0.type == "int" }
             let changesResult = function.returnType == "int" || isCountResult
             guard !function.isVariadic, changesParameters || changesResult else { continue }
             let plan = OverloadPlan(
-                function: function, typed: typed, counts: counts,
-                changesResult: changesResult, typedResult: typedResult, renamesC: !changesParameters)
+                function: function, typed: typed, counts: counts, nullable: nullable,
+                changesResult: changesResult, typedResult: typedResult, changesParameters: changesParameters)
             // A function named in a table must get its overload; any other is skipped if
             // the generator can't spell one of its types, and keeps only its C form.
             if !isInTable, (try? overload(plan)) == nil { continue }
@@ -161,10 +196,10 @@ public enum Output {
         for entry in typedParameters where !seen.contains(entry.function) {
             throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
         }
-        for entry in countParameters where !seen.contains(entry.function) {
+        for entry in countParameters + nullableParameters where !seen.contains(entry.function) {
             throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
         }
-        for name in countResults + typedResults.map(\.function) where !seen.contains(name) {
+        for name in countResults + typedResults.map(\.function) + bitPatternResults where !seen.contains(name) {
             throw GeneratorError.unknownParameter(function: name, parameter: "result")
         }
         return plans
@@ -207,14 +242,15 @@ public enum Output {
     /// `CRaylib.apinotes`: imports each enum as a Swift enum or option set with camel-case
     /// case names. Enums are open (`NSEnum`), so a value raylib adds later can't trap a switch.
     /// The fields in ``typedFields`` are renamed to make room for their typed properties, and
-    /// the functions whose overload differs only in its result to make room for the overload.
-    /// `renamedFunctions` defaults to those the overload tables call for.
+    /// every function with an overload to make room for it. `renamedFunctions` defaults to
+    /// the functions ``overloadPlans(for:typedParameters:countParameters:countResults:typedResults:nullableParameters:bitPatternResults:)``
+    /// returns.
     public static func apiNotes(
         for header: RaylibHeader, typedFields: [TypedField] = typedFields, renamedFunctions: [CFunction]? = nil
     ) throws(GeneratorError) -> String {
         var renamed = renamedFunctions ?? []
         if renamedFunctions == nil {
-            renamed = try overloadPlans(for: header).filter(\.renamesC).map(\.function)
+            renamed = try overloadPlans(for: header).map(\.function)
         }
         var functions = ""
         for function in renamed {
@@ -278,11 +314,14 @@ public enum Output {
     ///
     /// Each `int` parameter becomes `Int`, Swift's everyday integer, and an `int` result is
     /// returned as `Int`. The parameters in ``typedParameters`` take their enum or option
-    /// set, and those in ``countParameters`` take `Int`; the functions in ``countResults``
-    /// return `Int`, and those in ``typedResults`` their Swift type. Variadic functions get no overload, nor do ones with a type
-    /// ``swiftType(for:in:isReturn:)`` can't spell. An overload whose parameters match C's
-    /// takes over the plain name, and the C function becomes `<name>RawValue`; any other
-    /// overload sits beside the C function, which keeps its name.
+    /// set, those in ``countParameters`` take `Int`, and those in ``nullableParameters`` an
+    /// optional; the functions in ``countResults`` return `Int`, those in ``typedResults``
+    /// their Swift type, and those in ``bitPatternResults`` `UInt32`. Variadic functions get
+    /// no overload, nor do ones with a type ``swiftType(for:in:isReturn:)`` can't spell.
+    ///
+    /// Every overload takes the plain name, and the API notes rename the C function to
+    /// `<name>RawValue`. With both visible, a call the overload doesn't fit, such as one
+    /// passing `nil` or `Int32`, quietly picked the C function instead.
     public static func overloads(for header: RaylibHeader) throws(GeneratorError) -> String {
         var body = ""
         for plan in try overloadPlans(for: header) {
@@ -314,11 +353,13 @@ public enum Output {
                 arguments.append("\(integer)(clamping: \(name))")
                 if !clamped.contains(integer) { clamped.append(integer) }
             } else {
-                parameters.append("_ \(name): \(try swiftType(for: parameter.type, in: function.name, isReturn: false))")
+                var type = try swiftType(for: parameter.type, in: function.name, isReturn: false)
+                if plan.nullable.contains(parameter.name) { type += "?" }
+                parameters.append("_ \(name): \(type)")
                 arguments.append(name)
             }
         }
-        let cName = plan.renamesC ? rawFunctionName(function.name) : function.name
+        let cName = rawFunctionName(function.name)
         let call = "CRaylib.\(cName)(\(arguments.joined(separator: ", ")))"
         let cResult = try swiftType(for: function.returnType, in: function.name, isReturn: true)
         let returnType: String
@@ -327,6 +368,9 @@ public enum Output {
         case nil:
             returnType = plan.changesResult ? "Int" : cResult
             body = plan.changesResult ? "Int(\(call))" : call
+        case "UInt32":
+            returnType = "UInt32"
+            body = "UInt32(bitPattern: \(call))"
         case let type? where optionSets.contains(type):
             returnType = type
             body = "\(type)(rawValue: \(type).RawValue(truncatingIfNeeded: \(call)))"
@@ -342,10 +386,12 @@ public enum Output {
         let doc = comment.hasSuffix(".") ? comment : comment + "."
 
         let clampTypes = (clamped.isEmpty ? ["Int32"] : clamped).map { "`\($0)`" }.joined(separator: " or ")
-        var note = plan.renamesC
-            ? "The C function is `\(cName)`, which returns `\(cResult)`."
-            : "Calls `\(function.name)` with `Int` arguments clamped to \(clampTypes) and typed arguments' raw values."
-        if returnType.hasSuffix("?"), plan.typedResult != nil {
+        var note = plan.changesParameters
+            ? "Calls the C function, `\(cName)`, with `Int` arguments clamped to \(clampTypes) and typed arguments' raw values."
+            : "The C function is `\(cName)`, which returns `\(cResult)`."
+        if returnType == "UInt32", plan.typedResult == "UInt32" {
+            note += " Returns the same bits as `UInt32`."
+        } else if returnType.hasSuffix("?"), plan.typedResult != nil {
             note += " Returns `nil` where it returns 0."
         }
         return """

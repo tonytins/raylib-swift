@@ -90,6 +90,7 @@ raylib's header on its own. Everything else is raylib's, unchanged.
 | `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
 | `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
 | `TraceLog(LOG_WARNING, "Loaded %i", n)` (variadic) | `TraceLog(.warning, "Loaded \(n)")`, taking finished text; it honors `SetTraceLogLevel()` and callbacks, unlike `print()` |
+| `LoadFontData(..., FONT_SDF, &count)` (an `int` holding a `FontType`) | `LoadFontData(..., .sdf, &count)` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
 | `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
 
@@ -99,14 +100,22 @@ a 32-bit `Int32` (use `%ld` for Swift's `Int`), and `%s` takes a C string, not a
 raylib's, it has no 1024-byte limit and doesn't reuse static buffers.
 
 `Int` arguments are clamped to the C type's range (`Int32`, or `UInt32` for counts and
-sizes such as `LoadRandomSequence`'s) rather than trapping. Where a function takes
-arguments, the C version stays beside the Swift one under the same name. Where only the
-result changes, as with `GetScreenWidth()`, two functions with one name would make
-`let width = GetScreenWidth()` ambiguous, so the C version is renamed with a `RawValue`
-suffix: `GetScreenWidthRawValue()` still returns `Int32`, and `GetKeyPressedRawValue()` the
-plain key code. If an update leaves you with "'GetScreenWidth()' has been renamed to
-'GetScreenWidthRawValue()'", the call is in a spot that needs an `Int32`; use the `Int`
-result there instead, or call the `RawValue` form.
+sizes such as `LoadRandomSequence`'s) rather than trapping.
+
+Every function with a Swift version has its C version renamed with a `RawValue` suffix:
+`DrawTextRawValue` takes `Int32`, `GetScreenWidthRawValue()` returns it, and
+`GetKeyPressedRawValue()` returns the plain key code. With both under one name, a call the
+Swift version didn't fit, such as one passing `nil` or an `Int32`, quietly used the C one
+instead. Now it's a compile error. If you see "'DrawText' has been renamed to
+'DrawTextRawValue'", the call passes an `Int32` or a `nil` the Swift version doesn't take;
+convert the argument (`Int(texture.width)`), or call the `RawValue` form on purpose.
+
+Pointer parameters don't take `nil`, except where raylib gives `NULL` a meaning:
+`LoadFontEx(path, 32, nil, 0)` loads the default characters, as in C, and so do
+`LoadFontFromMemory` and `LoadFontData`; `GetDirectoryFileCountEx` takes a `nil` filter.
+
+`ColorToInt` returns `UInt32`, the same bits as C's `int`, so `ColorToInt(.red)` is
+`0xE62937FF` rather than a negative number, and goes straight back into `GetColor`.
 
 ## How it's kept current
 
@@ -118,15 +127,15 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   camel-case name: `KEY_LEFT_SHIFT` becomes `leftShift`. Enums are imported open, so a
   value raylib adds later can't trap a `switch`. It also renames the struct fields in the
   generator's `Output.typedFields` table, which hold an enum as a plain `int`:
-  `Camera3D.projection` becomes `projectionRawValue` in Swift. Functions whose Swift
-  overload differs only in its result are renamed the same way: `GetScreenWidth` becomes
-  `GetScreenWidthRawValue`. Renaming fields this way needs Swift 6.1.
+  `Camera3D.projection` becomes `projectionRawValue` in Swift. Every function with a Swift
+  overload is renamed the same way: `GetScreenWidth` becomes `GetScreenWidthRawValue`. Renaming fields this way needs Swift 6.1.
 - **`Colors.swift`** holds raylib's color macros as `Color` constants.
 - **`Overloads.swift`** has an overload of each function that takes or returns an `int`,
   using `Int` instead. The generator's tables in `Output` cover the rest:
   `typedParameters` take a Swift enum or option set, `countParameters` and `countResults`
-  turn `unsigned int` counts into `Int`, and `typedResults` return a Swift enum, option
-  set, or `Unicode.Scalar`.
+  turn `unsigned int` counts into `Int`, `typedResults` return a Swift enum, option
+  set, or `Unicode.Scalar`, `nullableParameters` take an optional where raylib gives
+  `NULL` a meaning, and `bitPatternResults` return `UInt32`.
 - **`Fields.swift`** gives each renamed field a property of its Swift type under the
   field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
   initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.
