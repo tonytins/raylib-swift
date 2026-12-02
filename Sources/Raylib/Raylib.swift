@@ -8,5 +8,6 @@
 // - The color macros as `Color` constants (`Color.rayWhite`), in Generated/Colors.swift.
 // - Overloads that take `Int` where raylib takes a C `int`, and those types where the `int`
 //   holds an enum value (`IsKeyDown(.space)`), in Generated/Overloads.swift.
+// - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
 
 @_exported import CRaylib

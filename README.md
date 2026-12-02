@@ -15,8 +15,14 @@ from raylib's header on its own:
 | `IsKeyDown(KEY_SPACE)` (takes an `int`) | `IsKeyDown(.space)` |
 | `DrawText(text, x, y, 20, color)` (C `int`, imported as `Int32`) | the same call with `Int` values; `MeasureText` returns `Int` |
 | `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
+| `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
 
 Function names stay raylib's, so raylib's examples and cheatsheet read the same in Swift.
+
+`TextFormat` passes its format to C's `vsnprintf` unchanged, so C's rules apply: `%i` reads
+a 32-bit `Int32` (use `%ld` for Swift's `Int`), and `%s` takes a C string, not a Swift
+`String`. For plain values, string interpolation is simpler: `"Score: \(score)"`. Unlike
+raylib's, it has no 1024-byte limit and doesn't reuse static buffers.
 
 `Int` arguments are clamped to `Int32`'s range rather than trapping. A function whose only
 `int` is its result, such as `GetScreenWidth()`, still returns `Int32`: an overload that

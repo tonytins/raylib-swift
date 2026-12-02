@@ -89,3 +89,22 @@ import Testing
     #expect(Vector2.zero + .one == .one)
     #expect(Vector3.unitX + .unitY + .unitZ == .one)
 }
+
+@Test func textFormatMatchesPrintf() {
+    #expect(TextFormat("FPS: %i (target: %i)", Int32(60), Int32(30)) == "FPS: 60 (target: 30)")
+    #expect(TextFormat("Frame time: %02.02f ms", Float(0.016667)) == "Frame time: 0.02 ms")
+    #expect(TextFormat("Box position Y: %03i", Int32(5)) == "Box position Y: 005")
+    #expect(TextFormat("%ld", Int.max) == "\(Int.max)")
+    #expect(TextFormat("100%%") == "100%")
+    #expect(TextFormat("no arguments") == "no arguments")
+}
+
+@Test func textFormatHasNoLengthLimit() {
+    // raylib's TextFormat stops at 1024 bytes; this one doesn't.
+    let long = String(repeating: "a", count: 4000).withCString { TextFormat("%s", $0) }
+    #expect(long.utf8.count == 4000)
+}
+
+@Test func textFormatKeepsUTF8() {
+    #expect(TextFormat("%i★", Int32(3)) == "3★")
+}
