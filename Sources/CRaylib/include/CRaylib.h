@@ -14,4 +14,11 @@
 // Declarations only: rcore.c defines RCAMERA_IMPLEMENTATION and builds the functions.
 #include "../raylib/rcamera.h"
 
+// TraceLog is variadic, which Swift can't import, and raylib has no va_list version.
+// This passes finished text through "%s", so a '%' in it prints as written. Raylib's
+// Swift TraceLog calls it; use that instead.
+static inline void CRaylibTraceLogText(int logLevel, const char *text) {
+    TraceLog(logLevel, "%s", text);
+}
+
 #endif

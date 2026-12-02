@@ -89,6 +89,7 @@ raylib's header on its own. Everything else is raylib's, unchanged.
 | `GetGestureDetected()` (returns an `int`) | returns a `Gesture` option set, empty when there's no gesture |
 | `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
 | `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
+| `TraceLog(LOG_WARNING, "Loaded %i", n)` (variadic) | `TraceLog(.warning, "Loaded \(n)")`, taking finished text; it honors `SetTraceLogLevel()` and callbacks, unlike `print()` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
 | `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
 
@@ -161,6 +162,10 @@ fine-grained personal access token (contents and pull requests: read and write) 
   backend needs generated protocol headers and isn't enabled.
 - **Windows is untested.** `Package.swift` links the libraries raylib's Makefile uses on
   Windows, but no build has run there and CI doesn't cover it.
+- **`SetTraceLogCallback` works only on Apple platforms.** The callback takes a C
+  `va_list`, and on Linux Swift can't write a C function that takes one; Swift 6.2
+  crashes compiling such a closure rather than reporting an error. `TraceLog` itself
+  works everywhere.
 - **Stale enums after an update.** Clang's module cache doesn't track `.apinotes` files.
   If the Swift enums look wrong after regenerating, run `swift package clean`.
 - One warning from raylib's bundled `stb_vorbis.c` shows when building this package

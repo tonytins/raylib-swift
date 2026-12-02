@@ -11,6 +11,7 @@
 // - Struct fields that hold an enum as an `int` (`Camera3D.projection`) as that enum, in
 //   Generated/Fields.swift; the API notes rename the C fields to make room.
 // - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
+// - TraceLog, variadic too, taking finished text, in TraceLog.swift.
 // - DEG2RAD and RAD2DEG, below.
 
 @_exported import CRaylib
