@@ -16,6 +16,8 @@ from raylib's header on its own:
 | `DrawText(text, x, y, 20, color)` (C `int`, imported as `Int32`) | the same call with `Int` values; `MeasureText` returns `Int` |
 | `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
 | `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
+| `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
+| `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
 
 Function names stay raylib's, so raylib's examples and cheatsheet read the same in Swift.
 
@@ -66,7 +68,7 @@ Run the example with `swift run basic-window`.
 
 ### Requirements
 
-Swift 6.0 or later, and on Linux the X11 and GL development headers. raylib loads
+Swift 6.1 or later, and on Linux the X11 and GL development headers. raylib loads
 OpenGL and audio at run time, so nothing else needs to be installed.
 
 | System | Install |
@@ -95,11 +97,17 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
 - **`CRaylib.apinotes`** tells Swift's importer to bring each raylib enum in as a Swift
   enum (or, for `ConfigFlags` and `Gesture`, an option set) and gives every case a
   camel-case name: `KEY_LEFT_SHIFT` becomes `leftShift`. Enums are imported open, so a
-  value raylib adds later can't trap a `switch`.
+  value raylib adds later can't trap a `switch`. It also renames the struct fields in the
+  generator's `Output.typedFields` table, which hold an enum as a plain `int`:
+  `Camera3D.projection` becomes `projectionRawValue` in Swift. Renaming fields this way
+  needs Swift 6.1.
 - **`Colors.swift`** holds raylib's color macros as `Color` constants.
 - **`Overloads.swift`** has an overload of each function that takes an `int`, taking
   `Int` instead, or the Swift enum or option set for the parameters in the generator's
   table (`Output.typedParameters`). An `int` result comes back as `Int`.
+- **`Fields.swift`** gives each renamed field a property of its Swift type under the
+  field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
+  initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.
 
 The generator reads `raylib.h` directly instead of raylib's `raylib_api.json`, which
 isn't valid JSON in raylib 6.0. When the header changes in a way it doesn't expect (a

@@ -1,4 +1,5 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.1
+// 6.1 is the first Swift whose Clang reads API notes for struct fields (CRaylib.apinotes).
 
 import PackageDescription
 

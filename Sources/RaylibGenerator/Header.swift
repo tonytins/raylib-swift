@@ -1,8 +1,9 @@
 /// The parts of `raylib.h` the generator reads.
 ///
 /// raylib keeps its header to strict conventions, which its own `rlparser` relies on: one
-/// `RLAPI` declaration per line, `typedef enum {` blocks closed by `} Name;`, and colors as
-/// `#define NAME CLITERAL(Color){ r, g, b, a }`. The parser reads those shapes and nothing
+/// `RLAPI` declaration per line, `typedef enum {` blocks closed by `} Name;`,
+/// `typedef struct Name {` blocks closed by `} Name;` with one field declaration per line, and
+/// colors as `#define NAME CLITERAL(Color){ r, g, b, a }`. The parser reads those shapes and nothing
 /// else, and anything it can't read in them is an error rather than a skipped line, so a
 /// raylib release that changes its conventions stops an update instead of shipping a gap.
 public struct RaylibHeader: Equatable, Sendable {
@@ -14,6 +15,8 @@ public struct RaylibHeader: Equatable, Sendable {
     public var colors: [ColorDefine]
     /// The `RLAPI` functions, in header order.
     public var functions: [CFunction]
+    /// The `typedef struct Name { ... } Name;` blocks, in header order.
+    public var structs: [CStruct]
 
     /// Parses the text of `raylib.h`.
     public init(parsing text: String) throws(GeneratorError) {
@@ -21,7 +24,9 @@ public struct RaylibHeader: Equatable, Sendable {
         var enums: [CEnum] = []
         var colors: [ColorDefine] = []
         var functions: [CFunction] = []
+        var structs: [CStruct] = []
         var openEnum: [String]?
+        var openStruct: CStruct?
 
         for (index, rawLine) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             let lineNumber = index + 1
@@ -48,7 +53,29 @@ public struct RaylibHeader: Equatable, Sendable {
                 continue
             }
 
-            if line == "typedef enum {" {
+            if var structure = openStruct {
+                let code = line.removingLineComment()
+                if code.isEmpty { continue }
+                if code.hasPrefix("}") {
+                    guard code.dropFirst().trimmingSpaces().strippingSuffix(";") == structure.name else {
+                        throw GeneratorError.malformed(line: lineNumber, String(line))
+                    }
+                    structs.append(structure)
+                    openStruct = nil
+                    continue
+                }
+                guard let fields = parseFields(code, comment: line.lineComment()) else {
+                    throw GeneratorError.malformed(line: lineNumber, String(line))
+                }
+                structure.fields += fields
+                openStruct = structure
+                continue
+            }
+            if line.hasPrefix("typedef struct "), line.hasSuffix("{") {
+                let name = line.dropFirst("typedef struct ".count).dropLast().trimmingSpaces()
+                guard name.isIdentifier else { throw GeneratorError.malformed(line: lineNumber, String(line)) }
+                openStruct = CStruct(name: String(name), fields: [])
+            } else if line == "typedef enum {" {
                 openEnum = []
             } else if line.hasPrefix("#define RAYLIB_VERSION ") {
                 version = try parseVersion(line, lineNumber: lineNumber)
@@ -60,12 +87,34 @@ public struct RaylibHeader: Equatable, Sendable {
         }
 
         guard openEnum == nil else { throw GeneratorError.unterminatedEnum }
+        guard openStruct == nil else { throw GeneratorError.unterminatedStruct }
         guard let version else { throw GeneratorError.missingVersion }
         self.version = version
         self.enums = enums
         self.colors = colors
         self.functions = functions
+        self.structs = structs
     }
+}
+
+/// A `typedef struct Name { ... } Name;` block.
+public struct CStruct: Equatable, Sendable {
+    /// The struct and typedef name, such as `Camera3D`.
+    public var name: String
+    /// The fields, in declaration order. `float m0, m4;` gives two.
+    public var fields: [CField]
+}
+
+/// One field of a ``CStruct``.
+public struct CField: Equatable, Sendable {
+    /// The C type, normalized (such as `unsigned int` or `float *`), without any array size.
+    public var type: String
+    /// The field name.
+    public var name: String
+    /// The array size as written (`4`, `MAX_MATERIAL_MAPS`), or `nil` for a plain field.
+    public var arrayCount: String?
+    /// The trailing comment.
+    public var comment: String
 }
 
 /// An anonymous `typedef enum { ... } Name;` block.
@@ -168,6 +217,40 @@ private func parseFunction(_ line: Substring, lineNumber: Int) throws(GeneratorE
         isVariadic: isVariadic,
         comment: line.lineComment()
     )
+}
+
+/// Reads `float m0, m4, m8;`, `float params[4];`, or `char *name;` into fields, or `nil` if
+/// the line has another shape.
+private func parseFields(_ code: Substring, comment: String) -> [CField]? {
+    guard let declarations = code.strippingSuffix(";") else { return nil }
+    var fields: [CField] = []
+    var baseType: String?
+    for (index, part) in declarations.split(separator: ",").enumerated() {
+        var text = part.trimmingSpaces()
+        var arrayCount: String?
+        if text.hasSuffix("]"), let open = text.firstIndex(of: "[") {
+            let count = text[text.index(after: open)..<text.index(before: text.endIndex)].trimmingSpaces()
+            guard count.isIdentifier || Int(count) != nil else { return nil }
+            arrayCount = String(count)
+            text = text[..<open].trimmingSpaces()
+        }
+        let type: String, name: String
+        if index == 0 {
+            guard let declaration = splitDeclaration(text) else { return nil }
+            (type, name) = declaration
+            // Later names share the type without its pointer stars, as in C.
+            baseType = type.filter { $0 != "*" }.trimmingSpaces().description
+        } else {
+            guard let baseType else { return nil }
+            let stars = text.prefix { $0 == "*" }.count
+            let bare = text.dropFirst(stars).trimmingSpaces()
+            guard bare.isIdentifier else { return nil }
+            type = stars == 0 ? baseType : baseType + " " + String(repeating: "*", count: stars)
+            name = String(bare)
+        }
+        fields.append(CField(type: type, name: name, arrayCount: arrayCount, comment: comment))
+    }
+    return fields.isEmpty ? nil : fields
 }
 
 /// Splits `const char *name` into the type `const char *` and the name `name`.

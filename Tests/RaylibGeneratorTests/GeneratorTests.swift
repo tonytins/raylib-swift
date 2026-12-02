@@ -23,6 +23,17 @@ typedef enum {
     GESTURE_NONE        = 0,        // No gesture
     GESTURE_TAP         = 1,        // Tap gesture
 } Gesture;
+typedef enum {
+    CAMERA_PERSPECTIVE = 0,         // Perspective projection
+    CAMERA_ORTHOGRAPHIC             // Orthographic projection
+} CameraProjection;
+typedef struct rAudioBuffer rAudioBuffer;
+typedef struct Camera3D {
+    Vector3 position;       // Camera position
+    float fovy, near;       // Two names, one type
+    float params[4];        // An array
+    int projection;         // Camera projection: CAMERA_PERSPECTIVE or CAMERA_ORTHOGRAPHIC
+} Camera3D;
 RLAPI void SetConfigFlags(unsigned int flags);                  // Setup init configuration flags (view FLAGS)
 RLAPI bool IsKeyDown(int key);                                // Check if a key is being pressed
 RLAPI const char *GetKeyName(int key);                        // Get name of a QWERTY key
@@ -37,7 +48,7 @@ RLAPI void InitWindow(int width, int height, const char *title);  // Initialize 
         ColorDefine(name: "LIGHTGRAY", components: [200, 200, 200, 255], comment: "Light Gray"),
         ColorDefine(name: "BLANK", components: [0, 0, 0, 0], comment: "Blank (Transparent)"),
     ])
-    #expect(header.enums.map(\.name) == ["ConfigFlags", "KeyboardKey", "Gesture"])
+    #expect(header.enums.map(\.name) == ["ConfigFlags", "KeyboardKey", "Gesture", "CameraProjection"])
     #expect(header.enums[1].constants == ["KEY_NULL", "KEY_LEFT_SHIFT", "KEY_KP_0"])
 
     let getKeyName = try #require(header.functions.first { $0.name == "GetKeyName" })
@@ -92,11 +103,50 @@ func cTypesMapToSwift(cType: String, isReturn: Bool, expected: String) throws {
 }
 
 @Test func apiNotesMarkFlagEnumsAsOptionSets() throws {
-    let notes = try Output.apiNotes(for: try RaylibHeader(parsing: sampleHeader))
+    let notes = try Output.apiNotes(for: try RaylibHeader(parsing: sampleHeader), typedFields: [])
     #expect(notes.contains("- Name: ConfigFlags\n  EnumKind: NSOptions\n"))
     #expect(notes.contains("- Name: KeyboardKey\n  EnumKind: NSEnum\n"))
     // Quoted, or YAML would read `null` as no value.
     #expect(notes.contains("- Name: KEY_NULL\n  SwiftName: 'null'\n"))
+}
+
+@Test func parsesStructFields() throws {
+    let header = try RaylibHeader(parsing: sampleHeader)
+    // The one-line forward declaration isn't a struct block.
+    #expect(header.structs.map(\.name) == ["Camera3D"])
+    #expect(header.structs[0].fields == [
+        CField(type: "Vector3", name: "position", arrayCount: nil, comment: "Camera position"),
+        CField(type: "float", name: "fovy", arrayCount: nil, comment: "Two names, one type"),
+        CField(type: "float", name: "near", arrayCount: nil, comment: "Two names, one type"),
+        CField(type: "float", name: "params", arrayCount: "4", comment: "An array"),
+        CField(type: "int", name: "projection", arrayCount: nil, comment: "Camera projection: CAMERA_PERSPECTIVE or CAMERA_ORTHOGRAPHIC"),
+    ])
+}
+
+@Test func typedFieldsRenameTheCFieldAndAddAProperty() throws {
+    var text = sampleHeader
+    text = text.replacingOccurrences(of: "    float params[4];        // An array\n", with: "")
+    let header = try RaylibHeader(parsing: text)
+    let table: [Output.TypedField] = [("Camera3D", "projection", "CameraProjection")]
+
+    let notes = try Output.apiNotes(for: header, typedFields: table)
+    #expect(notes.contains("- Name: Camera3D\n  Fields:\n  - Name: projection\n    SwiftName: projectionRawValue\n"))
+
+    let fields = try Output.fields(for: header, typedFields: table)
+    #expect(fields.contains("public var projection: CameraProjection {"))
+    #expect(fields.contains("public init(position: Vector3, fovy: Float, near: Float, projection: CameraProjection) {"))
+    #expect(fields.contains("projectionRawValue: Int32(truncatingIfNeeded: projection.rawValue)"))
+}
+
+@Test(arguments: [
+    (("Camera3D", "missing", "CameraProjection"), GeneratorError.unknownField(structure: "Camera3D", field: "missing")),
+    (("Camera2D", "projection", "CameraProjection"), GeneratorError.unknownField(structure: "Camera2D", field: "projection")),
+    (("Camera3D", "fovy", "CameraProjection"), GeneratorError.untypedField(structure: "Camera3D", field: "fovy", type: "float")),
+    (("Camera3D", "projection", "NoSuchEnum"), GeneratorError.unknownEnum("NoSuchEnum")),
+] as [(Output.TypedField, GeneratorError)])
+func typedFieldsNeedAnIntFieldInTheHeader(entry: Output.TypedField, error: GeneratorError) throws {
+    let header = try RaylibHeader(parsing: sampleHeader)
+    #expect(throws: error) { try Output.apiNotes(for: header, typedFields: [entry]) }
 }
 
 @Test func colorsRenderAsStaticConstants() throws {
@@ -116,6 +166,9 @@ func cTypesMapToSwift(cType: String, isReturn: Bool, expected: String) throws {
     "#define RAYLIB_VERSION \"1\"\nRLAPI void Broken(int key)\n",   // no semicolon
     "#define RAYLIB_VERSION \"1\"\n#define BAD CLITERAL(Color){ 1, 2, 3 }\n",
     "RLAPI void InitWindow(void);\n",                              // no version
+    "#define RAYLIB_VERSION \"1\"\ntypedef struct A {\n    int x;\n",   // struct never closed
+    "#define RAYLIB_VERSION \"1\"\ntypedef struct A {\n    int x;\n} B;\n", // wrong closing name
+    "#define RAYLIB_VERSION \"1\"\ntypedef struct A {\n    void (*f)(int);\n} A;\n", // function pointer
 ])
 func malformedHeadersThrow(text: String) {
     #expect(throws: GeneratorError.self) { try RaylibHeader(parsing: text) }

@@ -12,6 +12,8 @@ public enum Generator {
         public static let colors = "Sources/Raylib/Generated/Colors.swift"
         /// The Swift-typed overloads.
         public static let overloads = "Sources/Raylib/Generated/Overloads.swift"
+        /// The typed struct fields.
+        public static let fields = "Sources/Raylib/Generated/Fields.swift"
     }
 
     /// Renders every generated file from the header text, by path. Nothing is written.
@@ -21,6 +23,7 @@ public enum Generator {
             (Path.apiNotes, try Output.apiNotes(for: header)),
             (Path.colors, Output.colors(for: header)),
             (Path.overloads, try Output.overloads(for: header)),
+            (Path.fields, try Output.fields(for: header)),
         ]
     }
 

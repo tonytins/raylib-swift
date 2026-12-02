@@ -45,13 +45,54 @@ public enum Output {
         ("GetPixelDataSize", "format", "PixelFormat"),
     ]
 
+    /// A struct field that holds an enum value as a plain C `int`. The API notes rename the
+    /// C field to `<field>RawValue`, and `Fields.swift` puts a property of the Swift type
+    /// under the field's own name, so `camera.projection = .perspective` reads as in C.
+    public typealias TypedField = (structure: String, field: String, type: String)
+
+    /// The struct fields that get a typed property; see ``TypedField``.
+    public static let typedFields: [TypedField] = [
+        ("Image", "format", "PixelFormat"),
+        ("Texture", "format", "PixelFormat"),
+        ("NPatchInfo", "layout", "NPatchLayout"),
+        ("Camera3D", "projection", "CameraProjection"),
+    ]
+
+    /// The C name the API notes give a typed field: `projection` becomes `projectionRawValue`.
+    static func rawFieldName(_ field: String) -> String { field + "RawValue" }
+
+    /// Checks ``typedFields`` against the header, returning each entry's struct, in table order.
+    static func typedFieldStructs(in header: RaylibHeader, _ typedFields: [TypedField]) throws(GeneratorError) -> [CStruct] {
+        let enumNames = Set(header.enums.map(\.name))
+        var structs: [CStruct] = []
+        for entry in typedFields {
+            guard enumNames.contains(entry.type) else { throw GeneratorError.unknownEnum(entry.type) }
+            guard let structure = header.structs.first(where: { $0.name == entry.structure }),
+                  let field = structure.fields.first(where: { $0.name == entry.field }) else {
+                throw GeneratorError.unknownField(structure: entry.structure, field: entry.field)
+            }
+            guard field.type == "int", field.arrayCount == nil else {
+                throw GeneratorError.untypedField(structure: entry.structure, field: entry.field, type: field.type)
+            }
+            if !structs.contains(where: { $0.name == structure.name }) { structs.append(structure) }
+        }
+        return structs
+    }
+
     /// `CRaylib.apinotes`: imports each enum as a Swift enum or option set with camel-case
     /// case names. Enums are open (`NSEnum`), so a value raylib adds later can't trap a switch.
-    public static func apiNotes(for header: RaylibHeader) throws(GeneratorError) -> String {
+    /// The fields in ``typedFields`` are renamed to make room for their typed properties.
+    public static func apiNotes(for header: RaylibHeader, typedFields: [TypedField] = typedFields) throws(GeneratorError) -> String {
         for name in optionSets.sorted() where !header.enums.contains(where: { $0.name == name }) {
             throw GeneratorError.unknownEnum(name)
         }
         var tags = ""
+        for structure in try typedFieldStructs(in: header, typedFields) {
+            tags += "- Name: \(structure.name)\n  Fields:\n"
+            for entry in typedFields where entry.structure == structure.name {
+                tags += "  - Name: \(entry.field)\n    SwiftName: \(rawFieldName(entry.field))\n"
+            }
+        }
         var enumerators = ""
         for cEnum in header.enums {
             let kind = optionSets.contains(cEnum.name) ? "NSOptions" : "NSEnum"
@@ -172,6 +213,70 @@ public enum Output {
         }
 
 
+        """
+    }
+
+    /// `Fields.swift`: for each struct in ``typedFields``, a property of the Swift type under
+    /// each typed field's own name, and a memberwise initializer that takes those types.
+    public static func fields(for header: RaylibHeader, typedFields: [TypedField] = typedFields) throws(GeneratorError) -> String {
+        var body = ""
+        for structure in try typedFieldStructs(in: header, typedFields) {
+            let typed = Dictionary(uniqueKeysWithValues: typedFields
+                .filter { $0.structure == structure.name }
+                .map { ($0.field, $0.type) })
+            var members = ""
+            for field in structure.fields {
+                guard let type = typed[field.name] else { continue }
+                let raw = rawFieldName(field.name)
+                let doc = field.comment.isEmpty ? "The \(field.name) field." : (field.comment.hasSuffix(".") ? field.comment : field.comment + ".")
+                members += """
+                    /// \(doc)
+                    ///
+                    /// raylib stores this as a C `int`, which Swift sees as `\(raw)`.
+                    public var \(field.name): \(type) {
+                        // The enum is imported open, so any raw value converts, even one
+                        // raylib adds later; the unwrap can't fail.
+                        get { \(type)(rawValue: \(type).RawValue(truncatingIfNeeded: \(raw)))! }
+                        set { \(raw) = Int32(truncatingIfNeeded: newValue.rawValue) }
+                    }
+
+
+                """
+            }
+            var parameters: [String] = []
+            var arguments: [String] = []
+            for field in structure.fields {
+                guard field.arrayCount == nil else {
+                    throw GeneratorError.unsupportedType(function: "\(structure.name).\(field.name)", type: field.type + "[]")
+                }
+                if let type = typed[field.name] {
+                    parameters.append("\(field.name): \(type)")
+                    arguments.append("\(rawFieldName(field.name)): Int32(truncatingIfNeeded: \(field.name).rawValue)")
+                } else {
+                    var swift = try swiftType(for: field.type, in: "\(structure.name).\(field.name)", isReturn: false)
+                    // Pointer fields import as optionals, unlike pointer parameters.
+                    if field.type.hasSuffix("*") { swift += "?" }
+                    parameters.append("\(field.name): \(swift)")
+                    arguments.append("\(field.name): \(field.name)")
+                }
+            }
+            body += """
+            extension \(structure.name) {
+            \(members)    /// Creates a value from each field, taking the typed fields as their Swift types.
+                public init(\(parameters.joined(separator: ", "))) {
+                    self.init(\(arguments.joined(separator: ", ")))
+                }
+            }
+
+
+            """
+        }
+        return """
+        // \(banner(header))
+
+        import CRaylib
+
+        \(body.dropLast())
         """
     }
 

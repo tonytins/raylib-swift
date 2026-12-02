@@ -8,6 +8,17 @@
 // - The color macros as `Color` constants (`Color.rayWhite`), in Generated/Colors.swift.
 // - Overloads that take `Int` where raylib takes a C `int`, and those types where the `int`
 //   holds an enum value (`IsKeyDown(.space)`), in Generated/Overloads.swift.
+// - Struct fields that hold an enum as an `int` (`Camera3D.projection`) as that enum, in
+//   Generated/Fields.swift; the API notes rename the C fields to make room.
 // - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
+// - DEG2RAD and RAD2DEG, below.
 
 @_exported import CRaylib
+
+// raylib defines these as macros built from another macro (`PI/180.0f`). Swift imports
+// only macros that are plain values, such as PI, so they're defined here from it.
+
+/// Multiplies an angle in degrees to give radians, as raylib's `DEG2RAD` macro does.
+public let DEG2RAD: Float = PI / 180.0
+/// Multiplies an angle in radians to give degrees, as raylib's `RAD2DEG` macro does.
+public let RAD2DEG: Float = 180.0 / PI

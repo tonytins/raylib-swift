@@ -5,6 +5,8 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
     case malformed(line: Int, String)
     /// A `typedef enum {` block had no closing `} Name;`.
     case unterminatedEnum
+    /// A `typedef struct Name {` block had no closing `} Name;`.
+    case unterminatedStruct
     /// The header has no `RAYLIB_VERSION`.
     case missingVersion
     /// Two constants of one enum would get the same Swift name.
@@ -13,6 +15,10 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
     case unknownEnum(String)
     /// The typed-overload table names a function or parameter the header doesn't declare.
     case unknownParameter(function: String, parameter: String)
+    /// The typed-field table names a struct or field the header doesn't declare.
+    case unknownField(structure: String, field: String)
+    /// A typed-field table entry's field is no longer a plain `int`.
+    case untypedField(structure: String, field: String, type: String)
     /// A C type the generator has no Swift spelling for.
     case unsupportedType(function: String, type: String)
     /// A file couldn't be read or written.
@@ -24,6 +30,8 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
             "raylib.h:\(line): couldn't read: \(text)"
         case .unterminatedEnum:
             "raylib.h: a typedef enum block never closes"
+        case .unterminatedStruct:
+            "raylib.h: a typedef struct block never closes"
         case .missingVersion:
             "raylib.h: no RAYLIB_VERSION define"
         case .duplicateName(let name, let first, let second):
@@ -32,6 +40,10 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
             "raylib.h no longer declares enum \(name); update the generator's tables"
         case .unknownParameter(let function, let parameter):
             "raylib.h has no parameter '\(parameter)' on \(function); update Overloads.table"
+        case .unknownField(let structure, let field):
+            "raylib.h has no field '\(field)' on struct \(structure); update Output.typedFields"
+        case .untypedField(let structure, let field, let type):
+            "\(structure).\(field) is now '\(type)', not int; update Output.typedFields"
         case .unsupportedType(let function, let type):
             "\(function): no Swift spelling for C type '\(type)'"
         case .io(let path, let reason):

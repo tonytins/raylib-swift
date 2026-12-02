@@ -2,6 +2,22 @@
 ---
 Name: CRaylib
 Tags:
+- Name: Image
+  Fields:
+  - Name: format
+    SwiftName: formatRawValue
+- Name: Texture
+  Fields:
+  - Name: format
+    SwiftName: formatRawValue
+- Name: NPatchInfo
+  Fields:
+  - Name: layout
+    SwiftName: layoutRawValue
+- Name: Camera3D
+  Fields:
+  - Name: projection
+    SwiftName: projectionRawValue
 - Name: ConfigFlags
   EnumKind: NSOptions
 - Name: TraceLogLevel

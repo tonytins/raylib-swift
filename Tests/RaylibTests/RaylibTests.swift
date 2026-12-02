@@ -44,7 +44,8 @@ import Testing
     #expect(GetImageColor(image, 1, 1) == .blue)
 
     ImageFormat(&image, .uncompressedGrayscale)
-    #expect(image.format == Int32(PixelFormat.uncompressedGrayscale.rawValue))
+    #expect(image.format == .uncompressedGrayscale)
+    #expect(image.formatRawValue == Int32(PixelFormat.uncompressedGrayscale.rawValue))
     #expect(GetPixelDataSize(4, 2, .uncompressedGrayscale) == 8)
 }
 
@@ -107,4 +108,37 @@ import Testing
 
 @Test func textFormatKeepsUTF8() {
     #expect(TextFormat("%i★", Int32(3)) == "3★")
+}
+
+@Test func angleConversionsMatchRaylibsMacros() {
+    #expect(DEG2RAD == PI / 180.0)
+    #expect(RAD2DEG == 180.0 / PI)
+    #expect(abs(90 * DEG2RAD - PI / 2) < 1e-6)
+    // raymath's own conversions agree with them.
+    #expect(abs(Vector2Angle(Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)) * RAD2DEG - 90) < 1e-4)
+}
+
+@Test func enumFieldsAreTyped() {
+    var camera = Camera3D(position: .zero, target: .zero, up: .unitY, fovy: 45, projection: .orthographic)
+    #expect(camera.projection == .orthographic)
+    #expect(camera.projectionRawValue == Int32(CameraProjection.orthographic.rawValue))
+    camera.projection = .perspective
+    #expect(camera.projectionRawValue == Int32(CameraProjection.perspective.rawValue))
+
+    // Camera is raylib's alias for Camera3D, and Texture2D for Texture.
+    let alias = Camera(position: .zero, target: .zero, up: .unitY, fovy: 45, projection: .perspective)
+    #expect(alias.projection == .perspective)
+    let texture = Texture2D(id: 0, width: 1, height: 1, mipmaps: 1, format: .uncompressedR8g8b8a8)
+    #expect(texture.format == .uncompressedR8g8b8a8)
+
+    var patch = NPatchInfo()
+    patch.layout = .threePatchHorizontal
+    #expect(patch.layout == .threePatchHorizontal)
+}
+
+@Test func enumFieldsAcceptValuesRaylibMightAdd() {
+    // A value no case names, as a newer raylib might store, reads back without trapping.
+    var image = Image()
+    image.formatRawValue = 9999
+    #expect(image.format.rawValue == 9999)
 }
