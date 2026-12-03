@@ -15,7 +15,8 @@
 // - FilePathList's paths as Swift strings, in FilePathList.swift.
 // - Subscripts that take the enum for a shader's locations and a material's maps, and
 //   raylib's alias names for them (`.diffuse`), in ShaderLocations.swift and MaterialMaps.swift.
-// - TextInsert, written in Swift because raylib 6.0's reads past its text, in TextInsert.swift.
+// - TextInsert and TextInsertAlloc, written in Swift because raylib 6.0's read past their
+//   text, in TextInsert.swift.
 // - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
 // - TraceLog, variadic too, taking finished text, in TraceLog.swift.
 // - DEG2RAD and RAD2DEG, below.

@@ -137,9 +137,9 @@ public enum Output {
     /// a bug the overload can't work around. The API notes rename the C function to
     /// `<name>RawValue`, as for an overload, but nothing is generated for it.
     ///
-    /// - `TextInsert` reads past the end of its text and drops characters (raylib 6.0); the
-    ///   Swift one is in TextInsert.swift.
-    public static let handWritten: [String] = ["TextInsert"]
+    /// - `TextInsert` and `TextInsertAlloc` read past the end of their text and drop
+    ///   characters (raylib 6.0); the Swift ones are in TextInsert.swift.
+    public static let handWritten: [String] = ["TextInsert", "TextInsertAlloc"]
 
     /// The overload tables together, so a test can pass just the ones it checks.
     struct OverloadTables {

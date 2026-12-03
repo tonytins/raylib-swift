@@ -137,7 +137,9 @@ a gamepad that isn't connected, since raylib's own doesn't check the index. rayl
 helpers (`TextReplace`, `TextToUpper` and the rest) still cut their result at 1023 bytes,
 as in C; Swift's own string methods have no limit. `TextInsert` is the exception: raylib
 6.0's drops characters and reads past the end of its text, so raylib-swift's is written in
-Swift, with no limit, and never calls raylib's (still there as `TextInsertRawValue`). Functions that return memory you free
+Swift, with no limit, and never calls raylib's (still there as `TextInsertRawValue`).
+`TextInsertAlloc` has the same bug and the same fix; it still returns C memory you free
+with `MemFree()`, as raylib's does. Functions that return memory you free
 (`LoadFileText`, `TextReplaceAlloc`) keep their C form.
 
 ## How it's kept current

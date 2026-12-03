@@ -1702,14 +1702,6 @@ public func TextReplaceBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePoin
     CRaylib.TextReplaceBetweenRawValue(text, begin, end, replacement).map { String(cString: $0) } ?? ""
 }
 
-/// Insert text in a defined byte position, memory must be MemFree().
-///
-/// Calls the C function, `TextInsertAllocRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
-@inlinable
-public func TextInsertAlloc(_ text: UnsafePointer<CChar>, _ insert: UnsafePointer<CChar>, _ position: Int) -> UnsafeMutablePointer<CChar>? {
-    CRaylib.TextInsertAllocRawValue(text, insert, Int32(clamping: position))
-}
-
 /// Find first text occurrence within a string, -1 if not found.
 ///
 /// The C function is `TextFindIndexRawValue`, which returns `Int32`.

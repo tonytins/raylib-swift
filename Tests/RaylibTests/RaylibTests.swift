@@ -189,6 +189,19 @@ import ucrt
     #expect(TextInsert(String(repeating: "a", count: 2000), "b", 0).utf8.count == 2001)
 }
 
+@Test func textInsertAllocIsSwiftsOwnAndFreesWithMemFree() throws {
+    let joined = try #require(TextInsertAlloc("rylib", "a", 1))
+    defer { MemFree(joined) }
+    #expect(String(cString: joined) == "raylib")
+
+    for (position, expected) in [(0, "araylib"), (6, "raylib!"), (99, "raylib!"), (-3, "araylib")] {
+        let insert = expected.hasPrefix("a") ? "a" : "!"
+        let result = try #require(TextInsertAlloc("raylib", insert, position))
+        #expect(String(cString: result) == expected)
+        MemFree(result)
+    }
+}
+
 @Test func shaderLocationsTakeTheEnum() {
     let locs = UnsafeMutablePointer<Int32>.allocate(capacity: Int(RL_MAX_SHADER_LOCATIONS))
     locs.initialize(repeating: -1, count: Int(RL_MAX_SHADER_LOCATIONS))
