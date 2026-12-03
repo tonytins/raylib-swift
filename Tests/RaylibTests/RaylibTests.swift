@@ -3,6 +3,7 @@
 
 import Foundation
 import Raylib
+import Synchronization
 import Testing
 
 #if canImport(Darwin)
@@ -312,37 +313,72 @@ import ucrt
     #expect(TextFormat("%i★", Int32(3)) == "3★")
 }
 
-/// Messages the trace log callback in `traceLogReachesRaylibsLogging` received.
-nonisolated(unsafe) private var loggedMessages: [(level: TraceLogLevel, text: String)] = []
+/// Messages the trace log callback in `TraceLogCallbackTests` received. Other tests log
+/// in parallel, so it's behind a lock.
+private let loggedMessages = Mutex<[(level: TraceLogLevel, text: String)]>([])
 
-@Test func traceLogReachesRaylibsLogging() {
-    // The callback is global and other tests may log, so this checks what arrived rather
-    // than the exact list.
-    loggedMessages = []
-    SetTraceLogCallback { level, text in loggedMessages.append((level, text)) }
-    defer {
-        SetTraceLogCallback(nil)
+/// How many marker messages each handler in `handlerCanBeReplacedWhileLogging` received.
+private let swapCounts = Mutex((first: 0, second: 0))
+
+/// The callback is global, so these run one at a time.
+@Suite(.serialized) struct TraceLogCallbackTests {
+    @Test func traceLogReachesRaylibsLogging() {
+        // Other tests may log while the callback is set, so this checks what arrived
+        // rather than the exact list.
+        loggedMessages.withLock { $0 = [] }
+        SetTraceLogCallback { level, text in loggedMessages.withLock { $0.append((level, text)) } }
+        defer {
+            SetTraceLogCallback(nil)
+            SetTraceLogLevel(.info)
+        }
+
         SetTraceLogLevel(.info)
+        TraceLog(.warning, "100% of \(3) ★")
+        TraceLog(.debug, "below the level")
+        // Longer than the C side's stack buffer, so it takes the heap path.
+        let long = String(repeating: "raylib ", count: 200)
+        TraceLog(.info, long)
+        // raylib's own messages arrive formatted from its C format and arguments.
+        var size: Int32 = 0
+        #expect(LoadFileData("/no/such/raylib-swift-file", &size) == nil)
+
+        let messages = loggedMessages.withLock { $0 }
+        #expect(messages.contains { $0.level == .warning && $0.text == "100% of 3 ★" })
+        #expect(!messages.contains { $0.text == "below the level" })
+        #expect(messages.contains { $0.level == .info && $0.text == long })
+        #expect(messages.contains {
+            $0.level == .warning && $0.text == "FILEIO: [/no/such/raylib-swift-file] Failed to open file"
+        })
     }
 
-    SetTraceLogLevel(.info)
-    TraceLog(.warning, "100% of \(3) ★")
-    TraceLog(.debug, "below the level")
-    // Longer than the C side's stack buffer, so it takes the heap path.
-    let long = String(repeating: "raylib ", count: 200)
-    TraceLog(.info, long)
-    // raylib's own messages arrive formatted from its C format and arguments.
-    var size: Int32 = 0
-    #expect(LoadFileData("/no/such/raylib-swift-file", &size) == nil)
+    @Test func handlerCanBeReplacedWhileLogging() {
+        let marker = "raylib-swift handler swap"
+        let first: @Sendable (TraceLogLevel, String) -> Void = { _, text in
+            if text == marker { swapCounts.withLock { $0.first += 1 } }
+        }
+        let second: @Sendable (TraceLogLevel, String) -> Void = { _, text in
+            if text == marker { swapCounts.withLock { $0.second += 1 } }
+        }
+        swapCounts.withLock { $0 = (0, 0) }
+        SetTraceLogLevel(.info)
+        SetTraceLogCallback(first)
+        defer { SetTraceLogCallback(nil) }
 
-    #expect(loggedMessages.contains { $0.level == .warning && $0.text == "100% of 3 ★" })
-    #expect(!loggedMessages.contains { $0.text == "below the level" })
-    #expect(loggedMessages.contains { $0.level == .info && $0.text == long })
-    #expect(loggedMessages.contains {
-        $0.level == .warning && $0.text == "FILEIO: [/no/such/raylib-swift-file] Failed to open file"
-    })
+        // One thread swaps the handler back and forth while the others log. The handler is
+        // never nil during the run, so every message reaches one of them.
+        let loggers = 7, messagesEach = 500
+        DispatchQueue.concurrentPerform(iterations: loggers + 1) { index in
+            if index == 0 {
+                for swap in 0..<2000 { SetTraceLogCallback(swap.isMultiple(of: 2) ? second : first) }
+            } else {
+                for _ in 0..<messagesEach { TraceLog(.info, marker) }
+            }
+        }
+
+        let counts = swapCounts.withLock { $0 }
+        #expect(counts.first + counts.second == loggers * messagesEach)
+    }
 }
-
 
 @Test func angleConversionsMatchRaylibsMacros() {
     #expect(DEG2RAD == PI / 180.0)

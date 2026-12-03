@@ -5,6 +5,8 @@ import PackageDescription
 
 let package = Package(
     name: "raylib-swift",
+    // macOS 15 for Mutex (Synchronization), which guards SetTraceLogCallback's handler.
+    platforms: [.macOS(.v15)],
     products: [
         .library(name: "Raylib", targets: ["Raylib"]),
     ],

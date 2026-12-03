@@ -51,8 +51,8 @@ Run the example with `swift run basic-window`.
 
 ### Requirements
 
-Swift 6.1 or later, and on Linux the X11 and GL development headers. raylib loads
-OpenGL and audio at run time, so nothing else needs to be installed.
+Swift 6.1 or later, macOS 15 or later on a Mac, and on Linux the X11 and GL development
+headers. raylib loads OpenGL and audio at run time, so nothing else needs to be installed.
 
 | System | Install |
 | --- | --- |

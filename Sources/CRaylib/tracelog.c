@@ -3,17 +3,19 @@
 // that receives one.
 
 #include <stdarg.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "include/CRaylib.h"
 
-// Set and read on raylib's logging path, like raylib's own callback pointer.
-static CRaylibTraceLogTextCallback textCallback = NULL;
+// Read on whichever thread logs, so it's atomic. Swift's SetTraceLogCallback serializes
+// the writes.
+static _Atomic(CRaylibTraceLogTextCallback) textCallback = NULL;
 
 static void FormatAndForward(int logLevel, const char *format, va_list args)
 {
-    CRaylibTraceLogTextCallback callback = textCallback;
+    CRaylibTraceLogTextCallback callback = atomic_load(&textCallback);
     if ((callback == NULL) || (format == NULL)) return;
 
     // Most messages fit on the stack; a longer one gets a heap buffer of its exact size.
@@ -43,6 +45,6 @@ static void FormatAndForward(int logLevel, const char *format, va_list args)
 
 void CRaylibSetTraceLogTextCallback(CRaylibTraceLogTextCallback callback)
 {
-    textCallback = callback;
+    atomic_store(&textCallback, callback);
     SetTraceLogCallback((callback != NULL)? FormatAndForward : NULL);
 }
