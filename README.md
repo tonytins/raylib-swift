@@ -36,16 +36,24 @@ The vendored raylib version is in [`RAYLIB_VERSION`](RAYLIB_VERSION).
 ## Using it
 
 ```swift
+// swift-tools-version: 6.2
 // Package.swift
 dependencies: [
     .package(url: "https://github.com/tonytins/raylib-swift", branch: "main"),
 ],
 targets: [
-    .executableTarget(name: "MyGame", dependencies: [
-        .product(name: "Raylib", package: "raylib-swift"),
-    ]),
+    .executableTarget(
+        name: "MyGame",
+        dependencies: [.product(name: "Raylib", package: "raylib-swift")],
+        swiftSettings: [.defaultIsolation(MainActor.self)]
+    ),
 ]
 ```
+
+raylib's drawing, input and window functions are on the main actor
+([Threads](#threads)). `defaultIsolation` puts a game's own functions and types there
+too, so they can call raylib without each one saying `@MainActor`. It needs Swift 6.2;
+with 6.1, mark them yourself.
 
 Run the example with `swift run basic-window`.
 
@@ -149,10 +157,56 @@ Swift, with no limit, and never calls raylib's (still there as `TextInsertRawVal
 with `MemFree()`, as raylib's does. Functions that return memory you free
 (`LoadFileText`, `TextReplaceAlloc`) keep their C form.
 
+### Threads
+
+raylib keeps its state in global variables, its OpenGL context belongs to the thread that
+opened the window, and on macOS GLFW needs the main thread. So raylib-swift puts raylib's
+functions on Swift's main actor, and calling one from another thread is a compile error,
+not a crash:
+
+```swift
+Task.detached {
+    let image = LoadImage("map.png")   // Fine: decoding runs on any thread
+    DrawTexture(texture, 0, 0, .white) // Error: main actor-isolated
+}
+```
+
+Top-level code in `main.swift` is on the main actor already. Elsewhere, use `@MainActor`
+or the target's `defaultIsolation` setting ([Using it](#using-it)).
+
+A few kinds of function are free to call from anywhere, because they touch only their
+arguments or decode data on the CPU:
+
+- collision checks, spline points, and color functions;
+- image loading (`LoadImage`, `LoadImageFromMemory`), generation and manipulation,
+  including `ImageDraw*`, but not the ones that read the GPU (`LoadImageFromTexture`,
+  `LoadImageFromScreen`) or the default font (`ImageText`, `ImageDrawText`);
+- `LoadFileData`, `LoadFileText` and their `Save` and `Unload` partners; `LoadWave`,
+  `WaveCopy`, `WaveFormat` and the other `Wave` functions; `LoadFontData` and
+  `GenImageFontAtlas`;
+- `MemAlloc`, `MemRealloc`, `MemFree`, `TraceLog` and `SetTraceLogCallback`;
+- raymath, and the camera math in rcamera.h (`GetCameraForward`, `CameraYaw`).
+
+So assets can load in the background and become textures on the main actor:
+
+```swift
+let image = await Task.detached { LoadImage("map.png") }.value
+let texture = LoadTextureFromImage(image)   // On the main actor
+UnloadImage(image)
+```
+
+`Image` and `Wave` are `Sendable` for this. They own their memory, which copies share, so
+don't change or unload one on one thread while another uses it. All of rlgl is on the
+main actor.
+
+A function given to raylib as a C callback, such as an audio stream callback, runs on
+raylib's audio thread. In a target whose default isolation is the main actor, mark it
+`nonisolated`; otherwise Swift's check that it runs on the main actor stops the program.
+
 ## How it's kept current
 
-Nothing in `Sources/Raylib/Generated/` or `Sources/CRaylib/include/CRaylib.apinotes` is
-written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes them:
+Nothing in `Sources/Raylib/Generated/`, `Sources/CRaylib/include/CRaylib.apinotes` or
+`Sources/CRaylib/include/CRaylibIsolation.h` is written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes them:
 
 - **`CRaylib.apinotes`** tells Swift's importer to bring each raylib enum in as a Swift
   enum (or, for `ConfigFlags` and `Gesture`, an option set) and gives every case a
@@ -162,6 +216,12 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   other plain `int` field: `Camera3D.projection` becomes `projectionRawValue` in Swift,
   and `Texture.width` becomes `widthRawValue`. Every function with a Swift
   overload is renamed the same way: `GetScreenWidth` becomes `GetScreenWidthRawValue`. Renaming fields this way needs Swift 6.1.
+- **`CRaylibIsolation.h`** declares each main-actor function a second time with Clang's
+  `swift_attr("@MainActor")`, which merges into raylib's own declaration. (API notes
+  can't carry the attribute.) A function is on the main actor unless the generator's
+  `Output.IsolationTables` frees its section of raylib.h or the function itself, so one
+  raylib adds later starts out on the main actor. The overloads of main-actor functions
+  are `@MainActor` too.
 - **`Colors.swift`** holds raylib's color macros as `Color` constants.
 - **`Overloads.swift`** has an overload of each function that takes or returns an `int`,
   using `Int` instead. The generator's tables in `Output` cover the rest:
@@ -211,6 +271,8 @@ fine-grained personal access token (contents and pull requests: read and write) 
   backend needs generated protocol headers and isn't enabled.
 - **Windows is untested.** `Package.swift` links the libraries raylib's Makefile uses on
   Windows, but no build has run there and CI doesn't cover it.
+- **No compute shaders.** raylib-swift builds raylib for OpenGL 3.3, where rlgl's compute
+  functions are stubs, and macOS stops at OpenGL 4.1, so they couldn't run there anyway.
 - **Stale enums after an update.** Clang's module cache doesn't track `.apinotes` files.
   If the Swift enums look wrong after regenerating, run `swift package clean`.
 - One warning from raylib's bundled `stb_vorbis.c` shows when building this package

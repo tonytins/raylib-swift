@@ -16,18 +16,18 @@ import Musl
 import ucrt
 #endif
 
-@Test func versionMatchesVendoredHeader() {
+@Test @MainActor func versionMatchesVendoredHeader() {
     #expect(RAYLIB_VERSION_MAJOR >= 6)
 }
 
-@Test func colorsMatchRaylibMacros() {
+@Test @MainActor func colorsMatchRaylibMacros() {
     #expect(Color.rayWhite == Color(r: 245, g: 245, b: 245, a: 255))
     #expect(Color.lightGray == Color(r: 200, g: 200, b: 200, a: 255))
     #expect(Color.blank == Color(r: 0, g: 0, b: 0, a: 0))
     #expect(ColorToInt(.red) == ColorToInt(Color(r: 230, g: 41, b: 55, a: 255)))
 }
 
-@Test func enumsImportAsSwiftEnumsWithRaylibValues() {
+@Test @MainActor func enumsImportAsSwiftEnumsWithRaylibValues() {
     #expect(KeyboardKey.space.rawValue == 32)
     #expect(KeyboardKey.a.rawValue == 65)
     #expect(KeyboardKey.kp0.rawValue == 320)
@@ -36,20 +36,20 @@ import ucrt
     #expect(PixelFormat.uncompressedR8g8b8a8.rawValue == 7)
 }
 
-@Test func flagEnumsImportAsOptionSets() {
+@Test @MainActor func flagEnumsImportAsOptionSets() {
     let flags: ConfigFlags = [.vsyncHint, .msaa4xHint]
     #expect(flags.contains(.vsyncHint))
     #expect(!flags.contains(.windowResizable))
     #expect(flags.rawValue == 0x40 | 0x20)
 }
 
-@Test func raymathIsCallable() {
+@Test @MainActor func raymathIsCallable() {
     let sum = Vector2Add(Vector2(x: 1, y: 2), Vector2(x: 3, y: 4))
     #expect(sum.x == 4 && sum.y == 6)
     #expect(Clamp(5, 0, 1) == 1)
 }
 
-@Test func rcameraIsCallable() {
+@Test @MainActor func rcameraIsCallable() {
     // rcamera's functions are math on the camera, so they run without a window.
     var camera = Camera(position: .zero, target: Vector3(x: 0, y: 0, z: -10), up: .unitY, fovy: 45, projection: .perspective)
     let forward = GetCameraForward(&camera)
@@ -63,7 +63,7 @@ import ucrt
     #expect(abs(GetCameraForward(&camera).x - -1) < 1e-5)
 }
 
-@Test func imagesWorkWithoutAWindow() {
+@Test @MainActor func imagesWorkWithoutAWindow() {
     var image = GenImageColor(4, 2, .blue)
     defer { UnloadImage(image) }
     #expect(image.width == 4 && image.height == 2)
@@ -75,7 +75,20 @@ import ucrt
     #expect(GetPixelDataSize(4, 2, .uncompressedGrayscale) == 8)
 }
 
-@Test func sizeFieldsAreInt() {
+@Test func imagesAndWavesLoadOffTheMainActor() async {
+    // The pattern the free functions are for: decode on another thread, then hand the
+    // result to the main actor, where LoadTextureFromImage would upload it.
+    let image = await Task.detached { GenImageColor(4, 2, .red) }.value
+    // A missing file gives an empty wave, which is enough to cross over.
+    let wave = await Task.detached { LoadWave("/no/such/raylib-swift-wave.wav") }.value
+    await MainActor.run {
+        #expect(image.width == 4 && GetImageColor(image, 0, 0) == .red)
+        #expect(!IsWaveValid(wave))
+        UnloadImage(image)
+    }
+}
+
+@Test @MainActor func sizeFieldsAreInt() {
     var image = GenImageColor(4, 2, .blue)
     defer { UnloadImage(image) }
     let width = image.width
@@ -93,14 +106,14 @@ import ucrt
     #expect(texture.heightRawValue == 9 && texture.width == 16)
 }
 
-@Test func sizeFieldsTrapOutsideInt32() async {
+@Test @MainActor func sizeFieldsTrapOutsideInt32() async {
     await #expect(processExitsWith: .failure) {
         var texture = Texture()
         texture.width = Int(Int32.max) + 1
     }
 }
 
-@Test func intOverloadsTakeAndReturnInt() {
+@Test @MainActor func intOverloadsTakeAndReturnInt() {
     // MeasureText needs the font a window loads, so this uses another int-to-int function.
     let bound: Int = 7
     let value: Int = GetRandomValue(bound, bound)
@@ -113,7 +126,7 @@ import ucrt
     #expect(GetImageColor(image, x, 1) == .red)
 }
 
-@Test func resultOnlyFunctionsReturnIntAndKeepTheirCForm() {
+@Test @MainActor func resultOnlyFunctionsReturnIntAndKeepTheirCForm() {
     // No annotations: plain `let` picks the Int overload, which these checks pin down.
     let length = TextLength("raylib")
     let number = TextToInteger("-42")
@@ -127,7 +140,7 @@ import ucrt
     #expect(TextToIntegerRawValue("-42") == Int32(-42))
 }
 
-@Test func typedResultsAreNilOrEmptyWithNothingQueued() {
+@Test @MainActor func typedResultsAreNilOrEmptyWithNothingQueued() {
     // With no window, raylib's input queues are empty and these return 0 in C.
     let key: KeyboardKey? = GetKeyPressed()
     let character: Unicode.Scalar? = GetCharPressed()
@@ -138,14 +151,14 @@ import ucrt
     #expect(GetKeyPressedRawValue() == 0)
 }
 
-@Test func countParametersTakeInt() throws {
+@Test @MainActor func countParametersTakeInt() throws {
     let count = 5
     let sequence = try #require(LoadRandomSequence(count, 1, 5))
     defer { UnloadRandomSequence(sequence) }
     #expect(Set(UnsafeBufferPointer(start: sequence, count: count)) == [1, 2, 3, 4, 5])
 }
 
-@Test func intArgumentsClampInsteadOfTrapping() {
+@Test @MainActor func intArgumentsClampInsteadOfTrapping() {
     var image = GenImageColor(2, 2, .blue)
     defer { UnloadImage(image) }
     // Int.max doesn't fit an Int32; it clamps, lands off the image, and draws nothing.
@@ -153,11 +166,11 @@ import ucrt
     #expect(GetImageColor(image, 0, 0) == .blue)
 }
 
-@Test func overloadedFunctionsHideTheirCFormBehindRawValue() {
+@Test @MainActor func overloadedFunctionsHideTheirCFormBehindRawValue() {
     // Only the Swift overload has the plain name, so a call it doesn't fit is an error
     // rather than a quiet fallback to C. `.zero` used to be ambiguous with `Int32.zero`.
     #expect(!IsKeyDown(.zero))
-    let loadFont: (UnsafePointer<CChar>, Int, UnsafePointer<Int32>?, Int) -> Font = LoadFontEx
+    let loadFont: @MainActor (UnsafePointer<CChar>, Int, UnsafePointer<Int32>?, Int) -> Font = LoadFontEx
     let loadFontData: (UnsafePointer<UInt8>, Int, Int, UnsafePointer<Int32>?, Int, FontType, UnsafeMutablePointer<Int32>)
         -> UnsafeMutablePointer<GlyphInfo>? = LoadFontData
     _ = (loadFont, loadFontData)
@@ -170,7 +183,7 @@ import ucrt
     #expect(!IsKeyDownRawValue(Int32(KeyboardKey.zero.rawValue)))
 }
 
-@Test func colorToIntKeepsTheBitsAsUInt32() {
+@Test @MainActor func colorToIntKeepsTheBitsAsUInt32() {
     let packed = ColorToInt(.red)
     #expect(packed == 0xE62937FF)
     #expect(String(packed, radix: 16) == "e62937ff")
@@ -180,7 +193,7 @@ import ucrt
     #expect(ColorToIntRawValue(.red) == Int32(bitPattern: 0xE62937FF))
 }
 
-@Test func stringResultsAreCopiedStrings() {
+@Test @MainActor func stringResultsAreCopiedStrings() {
     // raylib writes these into one static buffer; each result is a copy, so the second
     // call doesn't change the first.
     let upper = TextToUpper("raylib")
@@ -204,7 +217,7 @@ import ucrt
     #expect(CodepointToUTF8(0x2605, &size) == "★" && size == 3)
 }
 
-@Test func textInsertIsSwiftsOwn() {
+@Test @MainActor func textInsertIsSwiftsOwn() {
     // raylib 6.0's gives "ralib" here, and reads past the end of the text.
     #expect(TextInsert("rylib", "a", 1) == "raylib")
     #expect(TextInsert("lib", "ray", 0) == "raylib")
@@ -215,7 +228,7 @@ import ucrt
     #expect(TextInsert(String(repeating: "a", count: 2000), "b", 0).utf8.count == 2001)
 }
 
-@Test func textInsertAllocIsSwiftsOwnAndFreesWithMemFree() throws {
+@Test @MainActor func textInsertAllocIsSwiftsOwnAndFreesWithMemFree() throws {
     let joined = try #require(TextInsertAlloc("rylib", "a", 1))
     defer { MemFree(joined) }
     #expect(String(cString: joined) == "raylib")
@@ -228,7 +241,7 @@ import ucrt
     }
 }
 
-@Test func shaderLocationsTakeTheEnum() {
+@Test @MainActor func shaderLocationsTakeTheEnum() {
     let locs = UnsafeMutablePointer<Int32>.allocate(capacity: Int(RL_MAX_SHADER_LOCATIONS))
     locs.initialize(repeating: -1, count: Int(RL_MAX_SHADER_LOCATIONS))
     defer { locs.deallocate() }
@@ -244,7 +257,7 @@ import ucrt
     #expect(shader[.mapAlbedo] == 3)
 }
 
-@Test func materialMapsTakeTheEnum() {
+@Test @MainActor func materialMapsTakeTheEnum() {
     let maps = UnsafeMutablePointer<MaterialMap>.allocate(capacity: 12)
     maps.initialize(repeating: MaterialMap(), count: 12)
     defer { maps.deallocate() }
@@ -258,14 +271,14 @@ import ucrt
     #expect(maps[Int(MaterialMapIndex.metalness.rawValue)].value == 0.5)
 }
 
-@Test func gamepadNameChecksTheIndex() {
+@Test @MainActor func gamepadNameChecksTheIndex() {
     // raylib's GetGamepadName reads its name array at any index.
     #expect(GetGamepadName(0) == nil)
     #expect(GetGamepadName(1000) == nil)
     #expect(GetGamepadName(-1) == nil)
 }
 
-@Test func charArrayFieldsReadAsStrings() {
+@Test @MainActor func charArrayFieldsReadAsStrings() {
     var animation = ModelAnimation()
     #expect(animation.name == "")
     withUnsafeMutableBytes(of: &animation.nameRawValue) { bytes in
@@ -280,7 +293,7 @@ import ucrt
     #expect(animation.name == String(repeating: "a", count: 32))
 }
 
-@Test func filePathListCopiesItsPaths() throws {
+@Test @MainActor func filePathListCopiesItsPaths() throws {
     #expect(FilePathList().strings == [])
 
     let directory = FileManager.default.temporaryDirectory
@@ -298,13 +311,13 @@ import ucrt
     #expect(Set(paths.map { GetFileName($0) }) == ["a.txt", "b ★.png"])
 }
 
-@Test func typedOverloadsTakeIntForTheirOtherParameters() {
+@Test @MainActor func typedOverloadsTakeIntForTheirOtherParameters() {
     let gamepad: Int = 0
     // No gamepad is connected in tests, so this reads as not pressed.
     #expect(!IsGamepadButtonDown(gamepad, .leftFaceUp))
 }
 
-@Test func vectorOperatorsMatchRaymath() {
+@Test @MainActor func vectorOperatorsMatchRaymath() {
     var a = Vector2(x: 1, y: 2)
     let b = Vector2(x: 3, y: 4)
     #expect(a + b == Vector2(x: 4, y: 6))
@@ -319,7 +332,7 @@ import ucrt
     #expect(Vector3.unitX + .unitY + .unitZ == .one)
 }
 
-@Test func textFormatMatchesPrintf() {
+@Test @MainActor func textFormatMatchesPrintf() {
     #expect(TextFormat("FPS: %i (target: %i)", Int32(60), Int32(30)) == "FPS: 60 (target: 30)")
     #expect(TextFormat("Frame time: %02.02f ms", Float(0.016667)) == "Frame time: 0.02 ms")
     #expect(TextFormat("Box position Y: %03i", Int32(5)) == "Box position Y: 005")
@@ -328,13 +341,13 @@ import ucrt
     #expect(TextFormat("no arguments") == "no arguments")
 }
 
-@Test func textFormatHasNoLengthLimit() {
+@Test @MainActor func textFormatHasNoLengthLimit() {
     // raylib's TextFormat stops at 1024 bytes; this one doesn't.
     let long = String(repeating: "a", count: 4000).withCString { TextFormat("%s", $0) }
     #expect(long.utf8.count == 4000)
 }
 
-@Test func textFormatKeepsUTF8() {
+@Test @MainActor func textFormatKeepsUTF8() {
     #expect(TextFormat("%i★", Int32(3)) == "3★")
 }
 
@@ -347,7 +360,7 @@ private let swapCounts = Mutex((first: 0, second: 0))
 
 /// The callback is global, so these run one at a time.
 @Suite(.serialized) struct TraceLogCallbackTests {
-    @Test func traceLogReachesRaylibsLogging() {
+    @Test @MainActor func traceLogReachesRaylibsLogging() {
         // Other tests may log while the callback is set, so this checks what arrived
         // rather than the exact list.
         loggedMessages.withLock { $0 = [] }
@@ -376,7 +389,9 @@ private let swapCounts = Mutex((first: 0, second: 0))
         })
     }
 
-    @Test func handlerCanBeReplacedWhileLogging() {
+    // Not on the main actor: the closure passed to concurrentPerform would be isolated to it
+    // too, and run on other threads.
+    @Test func handlerCanBeReplacedWhileLogging() async {
         let marker = "raylib-swift handler swap"
         let first: @Sendable (TraceLogLevel, String) -> Void = { _, text in
             if text == marker { swapCounts.withLock { $0.first += 1 } }
@@ -385,7 +400,7 @@ private let swapCounts = Mutex((first: 0, second: 0))
             if text == marker { swapCounts.withLock { $0.second += 1 } }
         }
         swapCounts.withLock { $0 = (0, 0) }
-        SetTraceLogLevel(.info)
+        await MainActor.run { SetTraceLogLevel(.info) }
         SetTraceLogCallback(first)
         defer { SetTraceLogCallback(nil) }
 
@@ -405,7 +420,7 @@ private let swapCounts = Mutex((first: 0, second: 0))
     }
 }
 
-@Test func angleConversionsMatchRaylibsMacros() {
+@Test @MainActor func angleConversionsMatchRaylibsMacros() {
     #expect(DEG2RAD == PI / 180.0)
     #expect(RAD2DEG == 180.0 / PI)
     #expect(abs(90 * DEG2RAD - PI / 2) < 1e-6)
@@ -413,7 +428,7 @@ private let swapCounts = Mutex((first: 0, second: 0))
     #expect(abs(Vector2Angle(Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)) * RAD2DEG - 90) < 1e-4)
 }
 
-@Test func enumFieldsAreTyped() {
+@Test @MainActor func enumFieldsAreTyped() {
     var camera = Camera3D(position: .zero, target: .zero, up: .unitY, fovy: 45, projection: .orthographic)
     #expect(camera.projection == .orthographic)
     #expect(camera.projectionRawValue == Int32(CameraProjection.orthographic.rawValue))
@@ -431,7 +446,7 @@ private let swapCounts = Mutex((first: 0, second: 0))
     #expect(patch.layout == .threePatchHorizontal)
 }
 
-@Test func enumFieldsAcceptValuesRaylibMightAdd() {
+@Test @MainActor func enumFieldsAcceptValuesRaylibMightAdd() {
     // A value no case names, as a newer raylib might store, reads back without trapping.
     var image = Image()
     image.formatRawValue = 9999

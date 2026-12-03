@@ -27,6 +27,7 @@ public struct RaylibHeader: Equatable, Sendable {
         var structs: [CStruct] = []
         var openEnum: [String]?
         var openStruct: CStruct?
+        var section = ""
 
         for (index, rawLine) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             let lineNumber = index + 1
@@ -82,7 +83,12 @@ public struct RaylibHeader: Equatable, Sendable {
             } else if line.hasPrefix("#define "), line.range(of: "CLITERAL(Color)") != nil {
                 colors.append(try parseColor(line, lineNumber: lineNumber))
             } else if line.hasPrefix("RLAPI ") {
-                functions.append(try parseFunction(line, lineNumber: lineNumber))
+                var function = try parseFunction(line, lineNumber: lineNumber)
+                function.section = section
+                functions.append(function)
+            } else if line.hasPrefix("//"), !line.hasPrefix("//-") {
+                let text = line.dropFirst(2).trimmingSpaces()
+                if !text.isEmpty { section = String(text) }
             }
         }
 
@@ -147,6 +153,10 @@ public struct CFunction: Equatable, Sendable {
     public var isVariadic: Bool
     /// The trailing comment.
     public var comment: String
+    /// The last full-line comment above the declaration, without its `// `, such as
+    /// `Window-related functions`: raylib.h's section heading, or a note that stands in
+    /// for one.
+    public var section: String = ""
 }
 
 /// One parameter of a ``CFunction``.

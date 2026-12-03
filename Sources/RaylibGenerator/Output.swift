@@ -417,6 +417,117 @@ public enum Output {
         """
     }
 
+    /// Which raylib functions are `@MainActor`. raylib keeps its state in globals, its
+    /// OpenGL context belongs to the thread that opened the window, and on macOS GLFW needs
+    /// the main thread, so every function is on the main actor unless it's listed here as
+    /// free: one that touches only its arguments, such as a collision check, or decodes
+    /// data on the CPU, so assets can load on another thread.
+    ///
+    /// A function raylib adds later is on the main actor until someone frees it: calling it
+    /// elsewhere is then a compile error rather than a crash.
+    struct IsolationTables: Sendable {
+        /// raylib.h's section headings (``CFunction/section``) whose functions are free.
+        var freeSections: [String] = []
+        /// Functions outside those sections that are free.
+        var freeFunctions: [String] = []
+        /// Functions inside those sections that aren't: they read the GPU or the default
+        /// font raylib loads with the window.
+        var mainActorFunctions: [String] = []
+
+        static var raylib: IsolationTables {
+            IsolationTables(
+                freeSections: [
+                    "Spline segment point evaluation functions, for a given t [0.0f .. 1.0f]",
+                    "Basic shapes collision detection functions",
+                    "NOTE: These functions do not require GPU access",
+                    "Image generation functions",
+                    "Image manipulation functions",
+                    "NOTE: Image software-rendering functions (CPU)",
+                    "Color/pixel related functions",
+                    "Collision detection functions",
+                ],
+                freeFunctions: [
+                    // raylib logs from its audio thread too.
+                    "TraceLog",
+                    "MemAlloc", "MemRealloc", "MemFree",
+                    "LoadFileData", "UnloadFileData", "SaveFileData",
+                    "LoadFileText", "UnloadFileText", "SaveFileText",
+                    "LoadFontData", "GenImageFontAtlas", "UnloadFontData",
+                    "LoadWave", "LoadWaveFromMemory", "IsWaveValid", "UnloadWave",
+                    "ExportWave", "ExportWaveAsCode",
+                    "WaveCopy", "WaveCrop", "WaveFormat", "LoadWaveSamples", "UnloadWaveSamples",
+                ],
+                mainActorFunctions: [
+                    "LoadImageFromTexture", "LoadImageFromScreen",
+                    "ImageText", "ImageTextEx", "ImageDrawText", "ImageDrawTextEx",
+                ]
+            )
+        }
+    }
+
+    /// The names of the functions on the main actor, after checking `tables` against the
+    /// header.
+    static func mainActorFunctions(in header: RaylibHeader, tables: IsolationTables = .raylib) throws(GeneratorError) -> Set<String> {
+        let sections = Set(header.functions.map(\.section))
+        for section in tables.freeSections where !sections.contains(section) {
+            throw GeneratorError.unknownSection(section)
+        }
+        let names = Set(header.functions.map(\.name))
+        for name in tables.freeFunctions + tables.mainActorFunctions where !names.contains(name) {
+            throw GeneratorError.unknownIsolatedFunction(name)
+        }
+        let freeSections = Set(tables.freeSections)
+        for name in tables.mainActorFunctions {
+            guard let function = header.functions.first(where: { $0.name == name }),
+                  freeSections.contains(function.section) else {
+                throw GeneratorError.mainActorOutsideFreeSection(name)
+            }
+        }
+        let free = Set(tables.freeFunctions)
+        let pinned = Set(tables.mainActorFunctions)
+        return Set(header.functions.filter { function in
+            pinned.contains(function.name)
+                || !(free.contains(function.name) || freeSections.contains(function.section))
+        }.map(\.name))
+    }
+
+    /// `CRaylibIsolation.h`: a second declaration of each main-actor function, carrying
+    /// Swift's `@MainActor` as a Clang attribute. Clang merges it into raylib's own
+    /// declaration, so the C function (under its `RawValue` name, where it has one) is
+    /// isolated too. API notes can't carry the attribute in Swift 6.2.
+    ///
+    /// Variadic functions are left out: Swift can't call them.
+    public static func isolationHeader(for header: RaylibHeader) throws(GeneratorError) -> String {
+        try isolationHeader(for: header, tables: .raylib)
+    }
+
+    static func isolationHeader(for header: RaylibHeader, tables: IsolationTables) throws(GeneratorError) -> String {
+        let isolated = try mainActorFunctions(in: header, tables: tables)
+        var body = ""
+        for function in header.functions where isolated.contains(function.name) && !function.isVariadic {
+            let parameters = function.parameters.isEmpty
+                ? "void"
+                : function.parameters.map { "\($0.type)\($0.type.hasSuffix("*") ? "" : " ")\($0.name)" }.joined(separator: ", ")
+            let space = function.returnType.hasSuffix("*") ? "" : " "
+            body += "CRAYLIB_MAIN_ACTOR \(function.returnType)\(space)\(function.name)(\(parameters));\n"
+        }
+        return """
+        // \(banner(header))
+        //
+        // Puts raylib's functions on Swift's main actor, except those Output.IsolationTables
+        // frees. CRaylib.h includes this after raylib.h.
+
+        #ifndef CRAYLIB_ISOLATION_H
+        #define CRAYLIB_ISOLATION_H
+
+        #define CRAYLIB_MAIN_ACTOR __attribute__((swift_attr("@MainActor")))
+
+        \(body)
+        #endif
+
+        """
+    }
+
     /// `Colors.swift`: raylib's color macros, which Swift can't import as written.
     public static func colors(for header: RaylibHeader) -> String {
         var body = ""
@@ -454,9 +565,10 @@ public enum Output {
     /// `<name>RawValue`. With both visible, a call the overload doesn't fit, such as one
     /// passing `nil` or `Int32`, quietly picked the C function instead.
     public static func overloads(for header: RaylibHeader) throws(GeneratorError) -> String {
+        let isolated = try mainActorFunctions(in: header)
         var body = ""
         for plan in try overloadPlans(for: header) {
-            body += try overload(plan)
+            body += try overload(plan, isMainActor: isolated.contains(plan.function.name))
         }
         return """
         // \(banner(header))
@@ -467,7 +579,7 @@ public enum Output {
         """
     }
 
-    static func overload(_ plan: OverloadPlan) throws(GeneratorError) -> String {
+    static func overload(_ plan: OverloadPlan, isMainActor: Bool = false) throws(GeneratorError) -> String {
         let function = plan.function
         var parameters: [String] = []
         var arguments: [String] = []
@@ -549,7 +661,7 @@ public enum Output {
         /// \(doc)
         ///
         /// \(note)
-        @inlinable
+        \(isMainActor ? "@MainActor\n" : "")@inlinable
         public func \(function.name)(\(parameters.joined(separator: ", ")))\(arrow) {
             \(body)
         }

@@ -70,3 +70,4 @@ jobs:
             - Read raylib's [CHANGELOG](https://github.com/raysan5/raylib/blob/${{ steps.pick.outputs.tag }}/CHANGELOG) for API changes.
             - Check that CI passes on macOS.
             - Look over the diff of `Sources/Raylib/Generated` and `CRaylib.apinotes` for renamed cases.
+            - Look over the diff of `CRaylibIsolation.h`: new functions start on the main actor. Free any that only touch their arguments in `Output.IsolationTables`.

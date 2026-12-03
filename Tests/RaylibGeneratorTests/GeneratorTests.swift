@@ -530,3 +530,65 @@ func stringResultsNeedAStringResultInTheHeader(function: String, error: Generato
             for: header, tables: Output.OverloadTables(stringResults: [("TextSubtext", .empty)], handWritten: ["TextSubtext"]))
     }
 }
+
+/// Functions under three section headings, for the isolation tables.
+private let isolationHeader = """
+#define RAYLIB_VERSION "9.9"
+//------------------------------------------------------------------------------------
+// Window-related functions
+RLAPI void InitWindow(int width, int height, const char *title);  // Initialize window
+RLAPI const char *GetClipboardText(void);                         // Get clipboard text
+// Collision functions
+RLAPI bool CheckCollisionRecs(Rectangle rec1, Rectangle rec2);    // Check collision
+RLAPI Image LoadImageFromScreen(void);                            // Read the screen
+// Misc. functions
+RLAPI void TraceLog(int logLevel, const char *text, ...);         // Log a message
+RLAPI void TakeScreenshot(const char *fileName);                  // Take a screenshot
+"""
+
+private let isolationTables = Output.IsolationTables(
+    freeSections: ["Collision functions"],
+    freeFunctions: ["TraceLog"],
+    mainActorFunctions: ["LoadImageFromScreen"]
+)
+
+@Test func functionsRecordTheirSection() throws {
+    let header = try RaylibHeader(parsing: isolationHeader)
+    #expect(header.functions.map(\.section) == [
+        "Window-related functions", "Window-related functions",
+        "Collision functions", "Collision functions",
+        "Misc. functions", "Misc. functions",
+    ])
+}
+
+@Test func functionsAreOnTheMainActorUnlessFreed() throws {
+    let header = try RaylibHeader(parsing: isolationHeader)
+    #expect(try Output.mainActorFunctions(in: header, tables: isolationTables)
+        == ["InitWindow", "GetClipboardText", "LoadImageFromScreen", "TakeScreenshot"])
+
+    let text = try Output.isolationHeader(for: header, tables: isolationTables)
+    #expect(text.contains("CRAYLIB_MAIN_ACTOR void InitWindow(int width, int height, const char *title);\n"))
+    #expect(text.contains("CRAYLIB_MAIN_ACTOR const char *GetClipboardText(void);\n"))
+    #expect(text.contains("CRAYLIB_MAIN_ACTOR Image LoadImageFromScreen(void);\n"))
+    #expect(!text.contains("CheckCollisionRecs"))
+    #expect(!text.contains("TraceLog"))
+}
+
+@Test(arguments: [
+    (Output.IsolationTables(freeSections: ["Shapes functions"]), GeneratorError.unknownSection("Shapes functions")),
+    (Output.IsolationTables(freeFunctions: ["DrawPixel"]), GeneratorError.unknownIsolatedFunction("DrawPixel")),
+    (Output.IsolationTables(mainActorFunctions: ["InitWindow"]), GeneratorError.mainActorOutsideFreeSection("InitWindow")),
+])
+func isolationTablesNeedAMatchInTheHeader(tables: Output.IsolationTables, error: GeneratorError) throws {
+    let header = try RaylibHeader(parsing: isolationHeader)
+    #expect(throws: error) { try Output.mainActorFunctions(in: header, tables: tables) }
+}
+
+@Test func overloadsOfMainActorFunctionsAreMainActor() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let header = try RaylibHeader(parsing: String(contentsOf: root.appendingPathComponent(Generator.Path.header), encoding: .utf8))
+    let overloads = try Output.overloads(for: header)
+    #expect(overloads.contains("@MainActor\n@inlinable\npublic func InitWindow("))
+    // GetImageColor reads only its image, so it's free.
+    #expect(overloads.contains("values.\n@inlinable\npublic func GetImageColor("))
+}

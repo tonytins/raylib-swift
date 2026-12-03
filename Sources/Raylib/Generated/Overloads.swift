@@ -5,6 +5,7 @@ import CRaylib
 /// Initialize window and OpenGL context.
 ///
 /// Calls the C function, `InitWindowRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func InitWindow(_ width: Int, _ height: Int, _ title: UnsafePointer<CChar>) {
     CRaylib.InitWindowRawValue(Int32(clamping: width), Int32(clamping: height), title)
@@ -13,6 +14,7 @@ public func InitWindow(_ width: Int, _ height: Int, _ title: UnsafePointer<CChar
 /// Check if one specific window flag is enabled.
 ///
 /// Calls the C function, `IsWindowStateRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsWindowState(_ flag: ConfigFlags) -> Bool {
     CRaylib.IsWindowStateRawValue(UInt32(truncatingIfNeeded: flag.rawValue))
@@ -21,6 +23,7 @@ public func IsWindowState(_ flag: ConfigFlags) -> Bool {
 /// Set window configuration state using flags.
 ///
 /// Calls the C function, `SetWindowStateRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowState(_ flags: ConfigFlags) {
     CRaylib.SetWindowStateRawValue(UInt32(truncatingIfNeeded: flags.rawValue))
@@ -29,6 +32,7 @@ public func SetWindowState(_ flags: ConfigFlags) {
 /// Clear window configuration state flags.
 ///
 /// Calls the C function, `ClearWindowStateRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ClearWindowState(_ flags: ConfigFlags) {
     CRaylib.ClearWindowStateRawValue(UInt32(truncatingIfNeeded: flags.rawValue))
@@ -37,6 +41,7 @@ public func ClearWindowState(_ flags: ConfigFlags) {
 /// Set icon for window (multiple images, RGBA 32bit).
 ///
 /// Calls the C function, `SetWindowIconsRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowIcons(_ images: UnsafeMutablePointer<Image>, _ count: Int) {
     CRaylib.SetWindowIconsRawValue(images, Int32(clamping: count))
@@ -45,6 +50,7 @@ public func SetWindowIcons(_ images: UnsafeMutablePointer<Image>, _ count: Int) 
 /// Set window position on screen.
 ///
 /// Calls the C function, `SetWindowPositionRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowPosition(_ x: Int, _ y: Int) {
     CRaylib.SetWindowPositionRawValue(Int32(clamping: x), Int32(clamping: y))
@@ -53,6 +59,7 @@ public func SetWindowPosition(_ x: Int, _ y: Int) {
 /// Set monitor for the current window.
 ///
 /// Calls the C function, `SetWindowMonitorRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowMonitor(_ monitor: Int) {
     CRaylib.SetWindowMonitorRawValue(Int32(clamping: monitor))
@@ -61,6 +68,7 @@ public func SetWindowMonitor(_ monitor: Int) {
 /// Set window minimum dimensions (for FLAG_WINDOW_RESIZABLE).
 ///
 /// Calls the C function, `SetWindowMinSizeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowMinSize(_ width: Int, _ height: Int) {
     CRaylib.SetWindowMinSizeRawValue(Int32(clamping: width), Int32(clamping: height))
@@ -69,6 +77,7 @@ public func SetWindowMinSize(_ width: Int, _ height: Int) {
 /// Set window maximum dimensions (for FLAG_WINDOW_RESIZABLE).
 ///
 /// Calls the C function, `SetWindowMaxSizeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowMaxSize(_ width: Int, _ height: Int) {
     CRaylib.SetWindowMaxSizeRawValue(Int32(clamping: width), Int32(clamping: height))
@@ -77,6 +86,7 @@ public func SetWindowMaxSize(_ width: Int, _ height: Int) {
 /// Set window dimensions.
 ///
 /// Calls the C function, `SetWindowSizeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetWindowSize(_ width: Int, _ height: Int) {
     CRaylib.SetWindowSizeRawValue(Int32(clamping: width), Int32(clamping: height))
@@ -85,6 +95,7 @@ public func SetWindowSize(_ width: Int, _ height: Int) {
 /// Get current screen width.
 ///
 /// The C function is `GetScreenWidthRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetScreenWidth() -> Int {
     Int(CRaylib.GetScreenWidthRawValue())
@@ -93,6 +104,7 @@ public func GetScreenWidth() -> Int {
 /// Get current screen height.
 ///
 /// The C function is `GetScreenHeightRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetScreenHeight() -> Int {
     Int(CRaylib.GetScreenHeightRawValue())
@@ -101,6 +113,7 @@ public func GetScreenHeight() -> Int {
 /// Get current render width (it considers HiDPI).
 ///
 /// The C function is `GetRenderWidthRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetRenderWidth() -> Int {
     Int(CRaylib.GetRenderWidthRawValue())
@@ -109,6 +122,7 @@ public func GetRenderWidth() -> Int {
 /// Get current render height (it considers HiDPI).
 ///
 /// The C function is `GetRenderHeightRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetRenderHeight() -> Int {
     Int(CRaylib.GetRenderHeightRawValue())
@@ -117,6 +131,7 @@ public func GetRenderHeight() -> Int {
 /// Get number of connected monitors.
 ///
 /// The C function is `GetMonitorCountRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetMonitorCount() -> Int {
     Int(CRaylib.GetMonitorCountRawValue())
@@ -125,6 +140,7 @@ public func GetMonitorCount() -> Int {
 /// Get current monitor where window is placed.
 ///
 /// The C function is `GetCurrentMonitorRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetCurrentMonitor() -> Int {
     Int(CRaylib.GetCurrentMonitorRawValue())
@@ -133,6 +149,7 @@ public func GetCurrentMonitor() -> Int {
 /// Get specified monitor position.
 ///
 /// Calls the C function, `GetMonitorPositionRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetMonitorPosition(_ monitor: Int) -> Vector2 {
     CRaylib.GetMonitorPositionRawValue(Int32(clamping: monitor))
@@ -141,6 +158,7 @@ public func GetMonitorPosition(_ monitor: Int) -> Vector2 {
 /// Get specified monitor width (current video mode used by monitor).
 ///
 /// Calls the C function, `GetMonitorWidthRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetMonitorWidth(_ monitor: Int) -> Int {
     Int(CRaylib.GetMonitorWidthRawValue(Int32(clamping: monitor)))
@@ -149,6 +167,7 @@ public func GetMonitorWidth(_ monitor: Int) -> Int {
 /// Get specified monitor height (current video mode used by monitor).
 ///
 /// Calls the C function, `GetMonitorHeightRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetMonitorHeight(_ monitor: Int) -> Int {
     Int(CRaylib.GetMonitorHeightRawValue(Int32(clamping: monitor)))
@@ -157,6 +176,7 @@ public func GetMonitorHeight(_ monitor: Int) -> Int {
 /// Get specified monitor physical width in millimetres.
 ///
 /// Calls the C function, `GetMonitorPhysicalWidthRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetMonitorPhysicalWidth(_ monitor: Int) -> Int {
     Int(CRaylib.GetMonitorPhysicalWidthRawValue(Int32(clamping: monitor)))
@@ -165,6 +185,7 @@ public func GetMonitorPhysicalWidth(_ monitor: Int) -> Int {
 /// Get specified monitor physical height in millimetres.
 ///
 /// Calls the C function, `GetMonitorPhysicalHeightRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetMonitorPhysicalHeight(_ monitor: Int) -> Int {
     Int(CRaylib.GetMonitorPhysicalHeightRawValue(Int32(clamping: monitor)))
@@ -173,6 +194,7 @@ public func GetMonitorPhysicalHeight(_ monitor: Int) -> Int {
 /// Get specified monitor refresh rate.
 ///
 /// Calls the C function, `GetMonitorRefreshRateRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetMonitorRefreshRate(_ monitor: Int) -> Int {
     Int(CRaylib.GetMonitorRefreshRateRawValue(Int32(clamping: monitor)))
@@ -181,6 +203,7 @@ public func GetMonitorRefreshRate(_ monitor: Int) -> Int {
 /// Get the human-readable, UTF-8 encoded name of the specified monitor.
 ///
 /// Calls the C function, `GetMonitorNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetMonitorName(_ monitor: Int) -> String {
     CRaylib.GetMonitorNameRawValue(Int32(clamping: monitor)).map { String(cString: $0) } ?? ""
@@ -189,6 +212,7 @@ public func GetMonitorName(_ monitor: Int) -> String {
 /// Get clipboard text content.
 ///
 /// The C function is `GetClipboardTextRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@MainActor
 @inlinable
 public func GetClipboardText() -> String? {
     CRaylib.GetClipboardTextRawValue().map { String(cString: $0) }
@@ -197,6 +221,7 @@ public func GetClipboardText() -> String? {
 /// Begin blending mode (alpha, additive, multiplied, subtract, custom).
 ///
 /// Calls the C function, `BeginBlendModeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func BeginBlendMode(_ mode: BlendMode) {
     CRaylib.BeginBlendModeRawValue(Int32(truncatingIfNeeded: mode.rawValue))
@@ -205,6 +230,7 @@ public func BeginBlendMode(_ mode: BlendMode) {
 /// Begin scissor mode (define screen area for following drawing).
 ///
 /// Calls the C function, `BeginScissorModeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func BeginScissorMode(_ x: Int, _ y: Int, _ width: Int, _ height: Int) {
     CRaylib.BeginScissorModeRawValue(Int32(clamping: x), Int32(clamping: y), Int32(clamping: width), Int32(clamping: height))
@@ -213,6 +239,7 @@ public func BeginScissorMode(_ x: Int, _ y: Int, _ width: Int, _ height: Int) {
 /// Get shader uniform location.
 ///
 /// The C function is `GetShaderLocationRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetShaderLocation(_ shader: Shader, _ uniformName: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.GetShaderLocationRawValue(shader, uniformName))
@@ -221,6 +248,7 @@ public func GetShaderLocation(_ shader: Shader, _ uniformName: UnsafePointer<CCh
 /// Get shader attribute location.
 ///
 /// The C function is `GetShaderLocationAttribRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetShaderLocationAttrib(_ shader: Shader, _ attribName: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.GetShaderLocationAttribRawValue(shader, attribName))
@@ -229,6 +257,7 @@ public func GetShaderLocationAttrib(_ shader: Shader, _ attribName: UnsafePointe
 /// Set shader uniform value.
 ///
 /// Calls the C function, `SetShaderValueRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetShaderValue(_ shader: Shader, _ locIndex: Int, _ value: UnsafeRawPointer, _ uniformType: ShaderUniformDataType) {
     CRaylib.SetShaderValueRawValue(shader, Int32(clamping: locIndex), value, Int32(truncatingIfNeeded: uniformType.rawValue))
@@ -237,6 +266,7 @@ public func SetShaderValue(_ shader: Shader, _ locIndex: Int, _ value: UnsafeRaw
 /// Set shader uniform value vector.
 ///
 /// Calls the C function, `SetShaderValueVRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetShaderValueV(_ shader: Shader, _ locIndex: Int, _ value: UnsafeRawPointer, _ uniformType: ShaderUniformDataType, _ count: Int) {
     CRaylib.SetShaderValueVRawValue(shader, Int32(clamping: locIndex), value, Int32(truncatingIfNeeded: uniformType.rawValue), Int32(clamping: count))
@@ -245,6 +275,7 @@ public func SetShaderValueV(_ shader: Shader, _ locIndex: Int, _ value: UnsafeRa
 /// Set shader uniform value (matrix 4x4).
 ///
 /// Calls the C function, `SetShaderValueMatrixRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetShaderValueMatrix(_ shader: Shader, _ locIndex: Int, _ mat: Matrix) {
     CRaylib.SetShaderValueMatrixRawValue(shader, Int32(clamping: locIndex), mat)
@@ -253,6 +284,7 @@ public func SetShaderValueMatrix(_ shader: Shader, _ locIndex: Int, _ mat: Matri
 /// Set shader uniform value and bind the texture (sampler2d).
 ///
 /// Calls the C function, `SetShaderValueTextureRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetShaderValueTexture(_ shader: Shader, _ locIndex: Int, _ texture: Texture2D) {
     CRaylib.SetShaderValueTextureRawValue(shader, Int32(clamping: locIndex), texture)
@@ -261,6 +293,7 @@ public func SetShaderValueTexture(_ shader: Shader, _ locIndex: Int, _ texture: 
 /// Get a ray trace from screen position (i.e mouse) in a viewport.
 ///
 /// Calls the C function, `GetScreenToWorldRayExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetScreenToWorldRayEx(_ position: Vector2, _ camera: Camera, _ width: Int, _ height: Int) -> Ray {
     CRaylib.GetScreenToWorldRayExRawValue(position, camera, Int32(clamping: width), Int32(clamping: height))
@@ -269,6 +302,7 @@ public func GetScreenToWorldRayEx(_ position: Vector2, _ camera: Camera, _ width
 /// Get size position for a 3d world space position.
 ///
 /// Calls the C function, `GetWorldToScreenExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetWorldToScreenEx(_ position: Vector3, _ camera: Camera, _ width: Int, _ height: Int) -> Vector2 {
     CRaylib.GetWorldToScreenExRawValue(position, camera, Int32(clamping: width), Int32(clamping: height))
@@ -277,6 +311,7 @@ public func GetWorldToScreenEx(_ position: Vector3, _ camera: Camera, _ width: I
 /// Set target FPS (maximum).
 ///
 /// Calls the C function, `SetTargetFPSRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetTargetFPS(_ fps: Int) {
     CRaylib.SetTargetFPSRawValue(Int32(clamping: fps))
@@ -285,6 +320,7 @@ public func SetTargetFPS(_ fps: Int) {
 /// Get current FPS.
 ///
 /// The C function is `GetFPSRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetFPS() -> Int {
     Int(CRaylib.GetFPSRawValue())
@@ -293,6 +329,7 @@ public func GetFPS() -> Int {
 /// Get a random value between min and max (both included).
 ///
 /// Calls the C function, `GetRandomValueRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetRandomValue(_ min: Int, _ max: Int) -> Int {
     Int(CRaylib.GetRandomValueRawValue(Int32(clamping: min), Int32(clamping: max)))
@@ -301,6 +338,7 @@ public func GetRandomValue(_ min: Int, _ max: Int) -> Int {
 /// Load random values sequence, no values repeated.
 ///
 /// Calls the C function, `LoadRandomSequenceRawValue`, with `Int` arguments clamped to `UInt32` or `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadRandomSequence(_ count: Int, _ min: Int, _ max: Int) -> UnsafeMutablePointer<Int32>? {
     CRaylib.LoadRandomSequenceRawValue(UInt32(clamping: count), Int32(clamping: min), Int32(clamping: max))
@@ -309,6 +347,7 @@ public func LoadRandomSequence(_ count: Int, _ min: Int, _ max: Int) -> UnsafeMu
 /// Setup init configuration flags (view FLAGS).
 ///
 /// Calls the C function, `SetConfigFlagsRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetConfigFlags(_ flags: ConfigFlags) {
     CRaylib.SetConfigFlagsRawValue(UInt32(truncatingIfNeeded: flags.rawValue))
@@ -317,6 +356,7 @@ public func SetConfigFlags(_ flags: ConfigFlags) {
 /// Set the current threshold (minimum) log level.
 ///
 /// Calls the C function, `SetTraceLogLevelRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetTraceLogLevel(_ logLevel: TraceLogLevel) {
     CRaylib.SetTraceLogLevelRawValue(Int32(truncatingIfNeeded: logLevel.rawValue))
@@ -349,6 +389,7 @@ public func SaveFileData(_ fileName: UnsafePointer<CChar>, _ data: UnsafeMutable
 /// Export data to code (.h), returns true on success.
 ///
 /// Calls the C function, `ExportDataAsCodeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ExportDataAsCode(_ data: UnsafePointer<UInt8>, _ dataSize: Int, _ fileName: UnsafePointer<CChar>) -> Bool {
     CRaylib.ExportDataAsCodeRawValue(data, Int32(clamping: dataSize), fileName)
@@ -357,6 +398,7 @@ public func ExportDataAsCode(_ data: UnsafePointer<UInt8>, _ dataSize: Int, _ fi
 /// Rename file (if exists).
 ///
 /// The C function is `FileRenameRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func FileRename(_ fileName: UnsafePointer<CChar>, _ fileRename: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.FileRenameRawValue(fileName, fileRename))
@@ -365,6 +407,7 @@ public func FileRename(_ fileName: UnsafePointer<CChar>, _ fileRename: UnsafePoi
 /// Remove file (if exists).
 ///
 /// The C function is `FileRemoveRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func FileRemove(_ fileName: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.FileRemoveRawValue(fileName))
@@ -373,6 +416,7 @@ public func FileRemove(_ fileName: UnsafePointer<CChar>) -> Int {
 /// Copy file from one path to another, dstPath created if it doesn't exist.
 ///
 /// The C function is `FileCopyRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func FileCopy(_ srcPath: UnsafePointer<CChar>, _ dstPath: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.FileCopyRawValue(srcPath, dstPath))
@@ -381,6 +425,7 @@ public func FileCopy(_ srcPath: UnsafePointer<CChar>, _ dstPath: UnsafePointer<C
 /// Move file from one directory to another, dstPath created if it doesn't exist.
 ///
 /// The C function is `FileMoveRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func FileMove(_ srcPath: UnsafePointer<CChar>, _ dstPath: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.FileMoveRawValue(srcPath, dstPath))
@@ -389,6 +434,7 @@ public func FileMove(_ srcPath: UnsafePointer<CChar>, _ dstPath: UnsafePointer<C
 /// Replace text in an existing file.
 ///
 /// The C function is `FileTextReplaceRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func FileTextReplace(_ fileName: UnsafePointer<CChar>, _ search: UnsafePointer<CChar>, _ replacement: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.FileTextReplaceRawValue(fileName, search, replacement))
@@ -397,6 +443,7 @@ public func FileTextReplace(_ fileName: UnsafePointer<CChar>, _ search: UnsafePo
 /// Find text in existing file.
 ///
 /// The C function is `FileTextFindIndexRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func FileTextFindIndex(_ fileName: UnsafePointer<CChar>, _ search: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.FileTextFindIndexRawValue(fileName, search))
@@ -405,6 +452,7 @@ public func FileTextFindIndex(_ fileName: UnsafePointer<CChar>, _ search: Unsafe
 /// Get file length in bytes (NOTE: GetFileSize() conflicts with windows.h).
 ///
 /// The C function is `GetFileLengthRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetFileLength(_ fileName: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.GetFileLengthRawValue(fileName))
@@ -413,6 +461,7 @@ public func GetFileLength(_ fileName: UnsafePointer<CChar>) -> Int {
 /// Get pointer to extension for a filename string (includes dot: '.png').
 ///
 /// The C function is `GetFileExtensionRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@MainActor
 @inlinable
 public func GetFileExtension(_ fileName: UnsafePointer<CChar>) -> String? {
     CRaylib.GetFileExtensionRawValue(fileName).map { String(cString: $0) }
@@ -421,6 +470,7 @@ public func GetFileExtension(_ fileName: UnsafePointer<CChar>) -> String? {
 /// Get pointer to filename for a path string.
 ///
 /// The C function is `GetFileNameRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetFileName(_ filePath: UnsafePointer<CChar>) -> String {
     CRaylib.GetFileNameRawValue(filePath).map { String(cString: $0) } ?? ""
@@ -429,6 +479,7 @@ public func GetFileName(_ filePath: UnsafePointer<CChar>) -> String {
 /// Get filename string without extension (uses static string).
 ///
 /// The C function is `GetFileNameWithoutExtRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetFileNameWithoutExt(_ filePath: UnsafePointer<CChar>) -> String {
     CRaylib.GetFileNameWithoutExtRawValue(filePath).map { String(cString: $0) } ?? ""
@@ -437,6 +488,7 @@ public func GetFileNameWithoutExt(_ filePath: UnsafePointer<CChar>) -> String {
 /// Get full path for a given fileName with path (uses static string).
 ///
 /// The C function is `GetDirectoryPathRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetDirectoryPath(_ filePath: UnsafePointer<CChar>) -> String {
     CRaylib.GetDirectoryPathRawValue(filePath).map { String(cString: $0) } ?? ""
@@ -445,6 +497,7 @@ public func GetDirectoryPath(_ filePath: UnsafePointer<CChar>) -> String {
 /// Get previous directory path for a given path (uses static string).
 ///
 /// The C function is `GetPrevDirectoryPathRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetPrevDirectoryPath(_ dirPath: UnsafePointer<CChar>) -> String {
     CRaylib.GetPrevDirectoryPathRawValue(dirPath).map { String(cString: $0) } ?? ""
@@ -453,6 +506,7 @@ public func GetPrevDirectoryPath(_ dirPath: UnsafePointer<CChar>) -> String {
 /// Get current working directory (uses static string).
 ///
 /// The C function is `GetWorkingDirectoryRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@MainActor
 @inlinable
 public func GetWorkingDirectory() -> String? {
     CRaylib.GetWorkingDirectoryRawValue().map { String(cString: $0) }
@@ -461,6 +515,7 @@ public func GetWorkingDirectory() -> String? {
 /// Get the directory of the running application (uses static string).
 ///
 /// The C function is `GetApplicationDirectoryRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetApplicationDirectory() -> String {
     CRaylib.GetApplicationDirectoryRawValue().map { String(cString: $0) } ?? ""
@@ -469,6 +524,7 @@ public func GetApplicationDirectory() -> String {
 /// Create directories (including full path requested), returns 0 on success.
 ///
 /// The C function is `MakeDirectoryRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func MakeDirectory(_ dirPath: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.MakeDirectoryRawValue(dirPath))
@@ -477,6 +533,7 @@ public func MakeDirectory(_ dirPath: UnsafePointer<CChar>) -> Int {
 /// Get the file count in a directory.
 ///
 /// The C function is `GetDirectoryFileCountRawValue`, which returns `UInt32`.
+@MainActor
 @inlinable
 public func GetDirectoryFileCount(_ dirPath: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.GetDirectoryFileCountRawValue(dirPath))
@@ -485,6 +542,7 @@ public func GetDirectoryFileCount(_ dirPath: UnsafePointer<CChar>) -> Int {
 /// Get the file count in a directory with extension filtering and recursive directory scan. Use 'DIR' in the filter string to include directories in the result.
 ///
 /// Calls the C function, `GetDirectoryFileCountExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetDirectoryFileCountEx(_ basePath: UnsafePointer<CChar>, _ filter: UnsafePointer<CChar>?, _ scanSubdirs: Bool) -> Int {
     Int(CRaylib.GetDirectoryFileCountExRawValue(basePath, filter, scanSubdirs))
@@ -493,6 +551,7 @@ public func GetDirectoryFileCountEx(_ basePath: UnsafePointer<CChar>, _ filter: 
 /// Compress data (DEFLATE algorithm), memory must be MemFree().
 ///
 /// Calls the C function, `CompressDataRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func CompressData(_ data: UnsafePointer<UInt8>, _ dataSize: Int, _ compDataSize: UnsafeMutablePointer<Int32>) -> UnsafeMutablePointer<UInt8>? {
     CRaylib.CompressDataRawValue(data, Int32(clamping: dataSize), compDataSize)
@@ -501,6 +560,7 @@ public func CompressData(_ data: UnsafePointer<UInt8>, _ dataSize: Int, _ compDa
 /// Decompress data (DEFLATE algorithm), memory must be MemFree().
 ///
 /// Calls the C function, `DecompressDataRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DecompressData(_ compData: UnsafePointer<UInt8>, _ compDataSize: Int, _ dataSize: UnsafeMutablePointer<Int32>) -> UnsafeMutablePointer<UInt8>? {
     CRaylib.DecompressDataRawValue(compData, Int32(clamping: compDataSize), dataSize)
@@ -509,6 +569,7 @@ public func DecompressData(_ compData: UnsafePointer<UInt8>, _ compDataSize: Int
 /// Encode data to Base64 string (includes NULL terminator), memory must be MemFree().
 ///
 /// Calls the C function, `EncodeDataBase64RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func EncodeDataBase64(_ data: UnsafePointer<UInt8>, _ dataSize: Int, _ outputSize: UnsafeMutablePointer<Int32>) -> UnsafeMutablePointer<CChar>? {
     CRaylib.EncodeDataBase64RawValue(data, Int32(clamping: dataSize), outputSize)
@@ -517,6 +578,7 @@ public func EncodeDataBase64(_ data: UnsafePointer<UInt8>, _ dataSize: Int, _ ou
 /// Compute CRC32 hash code.
 ///
 /// Calls the C function, `ComputeCRC32RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ComputeCRC32(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -> UInt32 {
     CRaylib.ComputeCRC32RawValue(data, Int32(clamping: dataSize))
@@ -525,6 +587,7 @@ public func ComputeCRC32(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -
 /// Compute MD5 hash code, returns static int[4] (16 bytes).
 ///
 /// Calls the C function, `ComputeMD5RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ComputeMD5(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -> UnsafeMutablePointer<UInt32>? {
     CRaylib.ComputeMD5RawValue(data, Int32(clamping: dataSize))
@@ -533,6 +596,7 @@ public func ComputeMD5(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -> 
 /// Compute SHA1 hash code, returns static int[5] (20 bytes).
 ///
 /// Calls the C function, `ComputeSHA1RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ComputeSHA1(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -> UnsafeMutablePointer<UInt32>? {
     CRaylib.ComputeSHA1RawValue(data, Int32(clamping: dataSize))
@@ -541,6 +605,7 @@ public func ComputeSHA1(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) ->
 /// Compute SHA256 hash code, returns static int[8] (32 bytes).
 ///
 /// Calls the C function, `ComputeSHA256RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ComputeSHA256(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) -> UnsafeMutablePointer<UInt32>? {
     CRaylib.ComputeSHA256RawValue(data, Int32(clamping: dataSize))
@@ -549,6 +614,7 @@ public func ComputeSHA256(_ data: UnsafeMutablePointer<UInt8>, _ dataSize: Int) 
 /// Set automation event internal base frame to start recording.
 ///
 /// Calls the C function, `SetAutomationEventBaseFrameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetAutomationEventBaseFrame(_ frame: Int) {
     CRaylib.SetAutomationEventBaseFrameRawValue(Int32(clamping: frame))
@@ -557,6 +623,7 @@ public func SetAutomationEventBaseFrame(_ frame: Int) {
 /// Check if a key has been pressed once.
 ///
 /// Calls the C function, `IsKeyPressedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsKeyPressed(_ key: KeyboardKey) -> Bool {
     CRaylib.IsKeyPressedRawValue(Int32(truncatingIfNeeded: key.rawValue))
@@ -565,6 +632,7 @@ public func IsKeyPressed(_ key: KeyboardKey) -> Bool {
 /// Check if a key has been pressed again.
 ///
 /// Calls the C function, `IsKeyPressedRepeatRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsKeyPressedRepeat(_ key: KeyboardKey) -> Bool {
     CRaylib.IsKeyPressedRepeatRawValue(Int32(truncatingIfNeeded: key.rawValue))
@@ -573,6 +641,7 @@ public func IsKeyPressedRepeat(_ key: KeyboardKey) -> Bool {
 /// Check if a key is being pressed.
 ///
 /// Calls the C function, `IsKeyDownRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsKeyDown(_ key: KeyboardKey) -> Bool {
     CRaylib.IsKeyDownRawValue(Int32(truncatingIfNeeded: key.rawValue))
@@ -581,6 +650,7 @@ public func IsKeyDown(_ key: KeyboardKey) -> Bool {
 /// Check if a key has been released once.
 ///
 /// Calls the C function, `IsKeyReleasedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsKeyReleased(_ key: KeyboardKey) -> Bool {
     CRaylib.IsKeyReleasedRawValue(Int32(truncatingIfNeeded: key.rawValue))
@@ -589,6 +659,7 @@ public func IsKeyReleased(_ key: KeyboardKey) -> Bool {
 /// Check if a key is NOT being pressed.
 ///
 /// Calls the C function, `IsKeyUpRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsKeyUp(_ key: KeyboardKey) -> Bool {
     CRaylib.IsKeyUpRawValue(Int32(truncatingIfNeeded: key.rawValue))
@@ -597,6 +668,7 @@ public func IsKeyUp(_ key: KeyboardKey) -> Bool {
 /// Get key pressed (keycode), call it multiple times for keys queued, returns 0 when the queue is empty.
 ///
 /// The C function is `GetKeyPressedRawValue`, which returns `Int32`. Returns `nil` where it returns 0.
+@MainActor
 @inlinable
 public func GetKeyPressed() -> KeyboardKey? {
     let raw = CRaylib.GetKeyPressedRawValue()
@@ -606,6 +678,7 @@ public func GetKeyPressed() -> KeyboardKey? {
 /// Get char pressed (unicode), call it multiple times for chars queued, returns 0 when the queue is empty.
 ///
 /// The C function is `GetCharPressedRawValue`, which returns `Int32`. Returns `nil` where it returns 0.
+@MainActor
 @inlinable
 public func GetCharPressed() -> Unicode.Scalar? {
     let raw = CRaylib.GetCharPressedRawValue()
@@ -615,6 +688,7 @@ public func GetCharPressed() -> Unicode.Scalar? {
 /// Get name of a QWERTY key on the current keyboard layout (eg returns string 'q' for KEY_A on an AZERTY keyboard).
 ///
 /// Calls the C function, `GetKeyNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@MainActor
 @inlinable
 public func GetKeyName(_ key: KeyboardKey) -> String? {
     CRaylib.GetKeyNameRawValue(Int32(truncatingIfNeeded: key.rawValue)).map { String(cString: $0) }
@@ -623,6 +697,7 @@ public func GetKeyName(_ key: KeyboardKey) -> String? {
 /// Set a custom key to exit program (default is ESC).
 ///
 /// Calls the C function, `SetExitKeyRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetExitKey(_ key: KeyboardKey) {
     CRaylib.SetExitKeyRawValue(Int32(truncatingIfNeeded: key.rawValue))
@@ -631,6 +706,7 @@ public func SetExitKey(_ key: KeyboardKey) {
 /// Check if a gamepad is available.
 ///
 /// Calls the C function, `IsGamepadAvailableRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsGamepadAvailable(_ gamepad: Int) -> Bool {
     CRaylib.IsGamepadAvailableRawValue(Int32(clamping: gamepad))
@@ -639,6 +715,7 @@ public func IsGamepadAvailable(_ gamepad: Int) -> Bool {
 /// Get gamepad internal name id.
 ///
 /// Calls the C function, `GetGamepadNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` without calling it unless `IsGamepadAvailable(gamepad)`, and where it returns `NULL`.
+@MainActor
 @inlinable
 public func GetGamepadName(_ gamepad: Int) -> String? {
     guard IsGamepadAvailable(gamepad) else { return nil }
@@ -648,6 +725,7 @@ public func GetGamepadName(_ gamepad: Int) -> String? {
 /// Check if a gamepad button has been pressed once.
 ///
 /// Calls the C function, `IsGamepadButtonPressedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsGamepadButtonPressed(_ gamepad: Int, _ button: GamepadButton) -> Bool {
     CRaylib.IsGamepadButtonPressedRawValue(Int32(clamping: gamepad), Int32(truncatingIfNeeded: button.rawValue))
@@ -656,6 +734,7 @@ public func IsGamepadButtonPressed(_ gamepad: Int, _ button: GamepadButton) -> B
 /// Check if a gamepad button is being pressed.
 ///
 /// Calls the C function, `IsGamepadButtonDownRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsGamepadButtonDown(_ gamepad: Int, _ button: GamepadButton) -> Bool {
     CRaylib.IsGamepadButtonDownRawValue(Int32(clamping: gamepad), Int32(truncatingIfNeeded: button.rawValue))
@@ -664,6 +743,7 @@ public func IsGamepadButtonDown(_ gamepad: Int, _ button: GamepadButton) -> Bool
 /// Check if a gamepad button has been released once.
 ///
 /// Calls the C function, `IsGamepadButtonReleasedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsGamepadButtonReleased(_ gamepad: Int, _ button: GamepadButton) -> Bool {
     CRaylib.IsGamepadButtonReleasedRawValue(Int32(clamping: gamepad), Int32(truncatingIfNeeded: button.rawValue))
@@ -672,6 +752,7 @@ public func IsGamepadButtonReleased(_ gamepad: Int, _ button: GamepadButton) -> 
 /// Check if a gamepad button is NOT being pressed.
 ///
 /// Calls the C function, `IsGamepadButtonUpRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsGamepadButtonUp(_ gamepad: Int, _ button: GamepadButton) -> Bool {
     CRaylib.IsGamepadButtonUpRawValue(Int32(clamping: gamepad), Int32(truncatingIfNeeded: button.rawValue))
@@ -680,6 +761,7 @@ public func IsGamepadButtonUp(_ gamepad: Int, _ button: GamepadButton) -> Bool {
 /// Get the last gamepad button pressed.
 ///
 /// The C function is `GetGamepadButtonPressedRawValue`, which returns `Int32`. Returns `nil` where it returns 0.
+@MainActor
 @inlinable
 public func GetGamepadButtonPressed() -> GamepadButton? {
     let raw = CRaylib.GetGamepadButtonPressedRawValue()
@@ -689,6 +771,7 @@ public func GetGamepadButtonPressed() -> GamepadButton? {
 /// Get axis count for a gamepad.
 ///
 /// Calls the C function, `GetGamepadAxisCountRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetGamepadAxisCount(_ gamepad: Int) -> Int {
     Int(CRaylib.GetGamepadAxisCountRawValue(Int32(clamping: gamepad)))
@@ -697,6 +780,7 @@ public func GetGamepadAxisCount(_ gamepad: Int) -> Int {
 /// Get movement value for a gamepad axis.
 ///
 /// Calls the C function, `GetGamepadAxisMovementRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetGamepadAxisMovement(_ gamepad: Int, _ axis: GamepadAxis) -> Float {
     CRaylib.GetGamepadAxisMovementRawValue(Int32(clamping: gamepad), Int32(truncatingIfNeeded: axis.rawValue))
@@ -705,6 +789,7 @@ public func GetGamepadAxisMovement(_ gamepad: Int, _ axis: GamepadAxis) -> Float
 /// Set internal gamepad mappings (SDL_GameControllerDB).
 ///
 /// The C function is `SetGamepadMappingsRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func SetGamepadMappings(_ mappings: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.SetGamepadMappingsRawValue(mappings))
@@ -713,6 +798,7 @@ public func SetGamepadMappings(_ mappings: UnsafePointer<CChar>) -> Int {
 /// Set gamepad vibration for both motors (duration in seconds).
 ///
 /// Calls the C function, `SetGamepadVibrationRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetGamepadVibration(_ gamepad: Int, _ leftMotor: Float, _ rightMotor: Float, _ duration: Float) {
     CRaylib.SetGamepadVibrationRawValue(Int32(clamping: gamepad), leftMotor, rightMotor, duration)
@@ -721,6 +807,7 @@ public func SetGamepadVibration(_ gamepad: Int, _ leftMotor: Float, _ rightMotor
 /// Check if a mouse button has been pressed once.
 ///
 /// Calls the C function, `IsMouseButtonPressedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsMouseButtonPressed(_ button: MouseButton) -> Bool {
     CRaylib.IsMouseButtonPressedRawValue(Int32(truncatingIfNeeded: button.rawValue))
@@ -729,6 +816,7 @@ public func IsMouseButtonPressed(_ button: MouseButton) -> Bool {
 /// Check if a mouse button is being pressed.
 ///
 /// Calls the C function, `IsMouseButtonDownRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsMouseButtonDown(_ button: MouseButton) -> Bool {
     CRaylib.IsMouseButtonDownRawValue(Int32(truncatingIfNeeded: button.rawValue))
@@ -737,6 +825,7 @@ public func IsMouseButtonDown(_ button: MouseButton) -> Bool {
 /// Check if a mouse button has been released once.
 ///
 /// Calls the C function, `IsMouseButtonReleasedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsMouseButtonReleased(_ button: MouseButton) -> Bool {
     CRaylib.IsMouseButtonReleasedRawValue(Int32(truncatingIfNeeded: button.rawValue))
@@ -745,6 +834,7 @@ public func IsMouseButtonReleased(_ button: MouseButton) -> Bool {
 /// Check if a mouse button is NOT being pressed.
 ///
 /// Calls the C function, `IsMouseButtonUpRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsMouseButtonUp(_ button: MouseButton) -> Bool {
     CRaylib.IsMouseButtonUpRawValue(Int32(truncatingIfNeeded: button.rawValue))
@@ -753,6 +843,7 @@ public func IsMouseButtonUp(_ button: MouseButton) -> Bool {
 /// Get mouse position X.
 ///
 /// The C function is `GetMouseXRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetMouseX() -> Int {
     Int(CRaylib.GetMouseXRawValue())
@@ -761,6 +852,7 @@ public func GetMouseX() -> Int {
 /// Get mouse position Y.
 ///
 /// The C function is `GetMouseYRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetMouseY() -> Int {
     Int(CRaylib.GetMouseYRawValue())
@@ -769,6 +861,7 @@ public func GetMouseY() -> Int {
 /// Set mouse position XY.
 ///
 /// Calls the C function, `SetMousePositionRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetMousePosition(_ x: Int, _ y: Int) {
     CRaylib.SetMousePositionRawValue(Int32(clamping: x), Int32(clamping: y))
@@ -777,6 +870,7 @@ public func SetMousePosition(_ x: Int, _ y: Int) {
 /// Set mouse offset.
 ///
 /// Calls the C function, `SetMouseOffsetRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetMouseOffset(_ offsetX: Int, _ offsetY: Int) {
     CRaylib.SetMouseOffsetRawValue(Int32(clamping: offsetX), Int32(clamping: offsetY))
@@ -785,6 +879,7 @@ public func SetMouseOffset(_ offsetX: Int, _ offsetY: Int) {
 /// Set mouse cursor.
 ///
 /// Calls the C function, `SetMouseCursorRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetMouseCursor(_ cursor: MouseCursor) {
     CRaylib.SetMouseCursorRawValue(Int32(truncatingIfNeeded: cursor.rawValue))
@@ -793,6 +888,7 @@ public func SetMouseCursor(_ cursor: MouseCursor) {
 /// Get touch position X for touch point 0 (relative to screen size).
 ///
 /// The C function is `GetTouchXRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetTouchX() -> Int {
     Int(CRaylib.GetTouchXRawValue())
@@ -801,6 +897,7 @@ public func GetTouchX() -> Int {
 /// Get touch position Y for touch point 0 (relative to screen size).
 ///
 /// The C function is `GetTouchYRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetTouchY() -> Int {
     Int(CRaylib.GetTouchYRawValue())
@@ -809,6 +906,7 @@ public func GetTouchY() -> Int {
 /// Get touch position XY for a touch point index (relative to screen size).
 ///
 /// Calls the C function, `GetTouchPositionRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetTouchPosition(_ index: Int) -> Vector2 {
     CRaylib.GetTouchPositionRawValue(Int32(clamping: index))
@@ -817,6 +915,7 @@ public func GetTouchPosition(_ index: Int) -> Vector2 {
 /// Get touch point identifier for given index.
 ///
 /// Calls the C function, `GetTouchPointIdRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetTouchPointId(_ index: Int) -> Int {
     Int(CRaylib.GetTouchPointIdRawValue(Int32(clamping: index)))
@@ -825,6 +924,7 @@ public func GetTouchPointId(_ index: Int) -> Int {
 /// Get number of touch points.
 ///
 /// The C function is `GetTouchPointCountRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetTouchPointCount() -> Int {
     Int(CRaylib.GetTouchPointCountRawValue())
@@ -833,6 +933,7 @@ public func GetTouchPointCount() -> Int {
 /// Enable a set of gestures using flags.
 ///
 /// Calls the C function, `SetGesturesEnabledRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetGesturesEnabled(_ flags: Gesture) {
     CRaylib.SetGesturesEnabledRawValue(UInt32(truncatingIfNeeded: flags.rawValue))
@@ -841,6 +942,7 @@ public func SetGesturesEnabled(_ flags: Gesture) {
 /// Check if a gesture have been detected.
 ///
 /// Calls the C function, `IsGestureDetectedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func IsGestureDetected(_ gesture: Gesture) -> Bool {
     CRaylib.IsGestureDetectedRawValue(UInt32(truncatingIfNeeded: gesture.rawValue))
@@ -849,6 +951,7 @@ public func IsGestureDetected(_ gesture: Gesture) -> Bool {
 /// Get latest detected gesture.
 ///
 /// The C function is `GetGestureDetectedRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetGestureDetected() -> Gesture {
     Gesture(rawValue: Gesture.RawValue(truncatingIfNeeded: CRaylib.GetGestureDetectedRawValue()))
@@ -857,6 +960,7 @@ public func GetGestureDetected() -> Gesture {
 /// Update camera position for selected mode.
 ///
 /// Calls the C function, `UpdateCameraRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func UpdateCamera(_ camera: UnsafeMutablePointer<Camera>, _ mode: CameraMode) {
     CRaylib.UpdateCameraRawValue(camera, Int32(truncatingIfNeeded: mode.rawValue))
@@ -865,6 +969,7 @@ public func UpdateCamera(_ camera: UnsafeMutablePointer<Camera>, _ mode: CameraM
 /// Draw a pixel using geometry [Can be slow, use with care].
 ///
 /// Calls the C function, `DrawPixelRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawPixel(_ posX: Int, _ posY: Int, _ color: Color) {
     CRaylib.DrawPixelRawValue(Int32(clamping: posX), Int32(clamping: posY), color)
@@ -873,6 +978,7 @@ public func DrawPixel(_ posX: Int, _ posY: Int, _ color: Color) {
 /// Draw a line.
 ///
 /// Calls the C function, `DrawLineRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawLine(_ startPosX: Int, _ startPosY: Int, _ endPosX: Int, _ endPosY: Int, _ color: Color) {
     CRaylib.DrawLineRawValue(Int32(clamping: startPosX), Int32(clamping: startPosY), Int32(clamping: endPosX), Int32(clamping: endPosY), color)
@@ -881,6 +987,7 @@ public func DrawLine(_ startPosX: Int, _ startPosY: Int, _ endPosX: Int, _ endPo
 /// Draw lines sequence (using gl lines).
 ///
 /// Calls the C function, `DrawLineStripRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawLineStrip(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ color: Color) {
     CRaylib.DrawLineStripRawValue(points, Int32(clamping: pointCount), color)
@@ -889,6 +996,7 @@ public func DrawLineStrip(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _
 /// Draw a dashed line.
 ///
 /// Calls the C function, `DrawLineDashedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawLineDashed(_ startPos: Vector2, _ endPos: Vector2, _ dashSize: Int, _ spaceSize: Int, _ color: Color) {
     CRaylib.DrawLineDashedRawValue(startPos, endPos, Int32(clamping: dashSize), Int32(clamping: spaceSize), color)
@@ -897,6 +1005,7 @@ public func DrawLineDashed(_ startPos: Vector2, _ endPos: Vector2, _ dashSize: I
 /// Draw a color-filled circle.
 ///
 /// Calls the C function, `DrawCircleRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCircle(_ centerX: Int, _ centerY: Int, _ radius: Float, _ color: Color) {
     CRaylib.DrawCircleRawValue(Int32(clamping: centerX), Int32(clamping: centerY), radius, color)
@@ -905,6 +1014,7 @@ public func DrawCircle(_ centerX: Int, _ centerY: Int, _ radius: Float, _ color:
 /// Draw a piece of a circle.
 ///
 /// Calls the C function, `DrawCircleSectorRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCircleSector(_ center: Vector2, _ radius: Float, _ startAngle: Float, _ endAngle: Float, _ segments: Int, _ color: Color) {
     CRaylib.DrawCircleSectorRawValue(center, radius, startAngle, endAngle, Int32(clamping: segments), color)
@@ -913,6 +1023,7 @@ public func DrawCircleSector(_ center: Vector2, _ radius: Float, _ startAngle: F
 /// Draw circle sector outline.
 ///
 /// Calls the C function, `DrawCircleSectorLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCircleSectorLines(_ center: Vector2, _ radius: Float, _ startAngle: Float, _ endAngle: Float, _ segments: Int, _ color: Color) {
     CRaylib.DrawCircleSectorLinesRawValue(center, radius, startAngle, endAngle, Int32(clamping: segments), color)
@@ -921,6 +1032,7 @@ public func DrawCircleSectorLines(_ center: Vector2, _ radius: Float, _ startAng
 /// Draw circle outline.
 ///
 /// Calls the C function, `DrawCircleLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCircleLines(_ centerX: Int, _ centerY: Int, _ radius: Float, _ color: Color) {
     CRaylib.DrawCircleLinesRawValue(Int32(clamping: centerX), Int32(clamping: centerY), radius, color)
@@ -929,6 +1041,7 @@ public func DrawCircleLines(_ centerX: Int, _ centerY: Int, _ radius: Float, _ c
 /// Draw ellipse.
 ///
 /// Calls the C function, `DrawEllipseRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawEllipse(_ centerX: Int, _ centerY: Int, _ radiusH: Float, _ radiusV: Float, _ color: Color) {
     CRaylib.DrawEllipseRawValue(Int32(clamping: centerX), Int32(clamping: centerY), radiusH, radiusV, color)
@@ -937,6 +1050,7 @@ public func DrawEllipse(_ centerX: Int, _ centerY: Int, _ radiusH: Float, _ radi
 /// Draw ellipse outline.
 ///
 /// Calls the C function, `DrawEllipseLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawEllipseLines(_ centerX: Int, _ centerY: Int, _ radiusH: Float, _ radiusV: Float, _ color: Color) {
     CRaylib.DrawEllipseLinesRawValue(Int32(clamping: centerX), Int32(clamping: centerY), radiusH, radiusV, color)
@@ -945,6 +1059,7 @@ public func DrawEllipseLines(_ centerX: Int, _ centerY: Int, _ radiusH: Float, _
 /// Draw ring.
 ///
 /// Calls the C function, `DrawRingRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRing(_ center: Vector2, _ innerRadius: Float, _ outerRadius: Float, _ startAngle: Float, _ endAngle: Float, _ segments: Int, _ color: Color) {
     CRaylib.DrawRingRawValue(center, innerRadius, outerRadius, startAngle, endAngle, Int32(clamping: segments), color)
@@ -953,6 +1068,7 @@ public func DrawRing(_ center: Vector2, _ innerRadius: Float, _ outerRadius: Flo
 /// Draw ring outline.
 ///
 /// Calls the C function, `DrawRingLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRingLines(_ center: Vector2, _ innerRadius: Float, _ outerRadius: Float, _ startAngle: Float, _ endAngle: Float, _ segments: Int, _ color: Color) {
     CRaylib.DrawRingLinesRawValue(center, innerRadius, outerRadius, startAngle, endAngle, Int32(clamping: segments), color)
@@ -961,6 +1077,7 @@ public func DrawRingLines(_ center: Vector2, _ innerRadius: Float, _ outerRadius
 /// Draw a color-filled rectangle.
 ///
 /// Calls the C function, `DrawRectangleRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangle(_ posX: Int, _ posY: Int, _ width: Int, _ height: Int, _ color: Color) {
     CRaylib.DrawRectangleRawValue(Int32(clamping: posX), Int32(clamping: posY), Int32(clamping: width), Int32(clamping: height), color)
@@ -969,6 +1086,7 @@ public func DrawRectangle(_ posX: Int, _ posY: Int, _ width: Int, _ height: Int,
 /// Draw a vertical-gradient-filled rectangle.
 ///
 /// Calls the C function, `DrawRectangleGradientVRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangleGradientV(_ posX: Int, _ posY: Int, _ width: Int, _ height: Int, _ top: Color, _ bottom: Color) {
     CRaylib.DrawRectangleGradientVRawValue(Int32(clamping: posX), Int32(clamping: posY), Int32(clamping: width), Int32(clamping: height), top, bottom)
@@ -977,6 +1095,7 @@ public func DrawRectangleGradientV(_ posX: Int, _ posY: Int, _ width: Int, _ hei
 /// Draw a horizontal-gradient-filled rectangle.
 ///
 /// Calls the C function, `DrawRectangleGradientHRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangleGradientH(_ posX: Int, _ posY: Int, _ width: Int, _ height: Int, _ left: Color, _ right: Color) {
     CRaylib.DrawRectangleGradientHRawValue(Int32(clamping: posX), Int32(clamping: posY), Int32(clamping: width), Int32(clamping: height), left, right)
@@ -985,6 +1104,7 @@ public func DrawRectangleGradientH(_ posX: Int, _ posY: Int, _ width: Int, _ hei
 /// Draw rectangle outline.
 ///
 /// Calls the C function, `DrawRectangleLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangleLines(_ posX: Int, _ posY: Int, _ width: Int, _ height: Int, _ color: Color) {
     CRaylib.DrawRectangleLinesRawValue(Int32(clamping: posX), Int32(clamping: posY), Int32(clamping: width), Int32(clamping: height), color)
@@ -993,6 +1113,7 @@ public func DrawRectangleLines(_ posX: Int, _ posY: Int, _ width: Int, _ height:
 /// Draw rectangle with rounded edges.
 ///
 /// Calls the C function, `DrawRectangleRoundedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangleRounded(_ rec: Rectangle, _ roundness: Float, _ segments: Int, _ color: Color) {
     CRaylib.DrawRectangleRoundedRawValue(rec, roundness, Int32(clamping: segments), color)
@@ -1001,6 +1122,7 @@ public func DrawRectangleRounded(_ rec: Rectangle, _ roundness: Float, _ segment
 /// Draw rectangle lines with rounded edges.
 ///
 /// Calls the C function, `DrawRectangleRoundedLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangleRoundedLines(_ rec: Rectangle, _ roundness: Float, _ segments: Int, _ color: Color) {
     CRaylib.DrawRectangleRoundedLinesRawValue(rec, roundness, Int32(clamping: segments), color)
@@ -1009,6 +1131,7 @@ public func DrawRectangleRoundedLines(_ rec: Rectangle, _ roundness: Float, _ se
 /// Draw rectangle with rounded edges outline.
 ///
 /// Calls the C function, `DrawRectangleRoundedLinesExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawRectangleRoundedLinesEx(_ rec: Rectangle, _ roundness: Float, _ segments: Int, _ lineThick: Float, _ color: Color) {
     CRaylib.DrawRectangleRoundedLinesExRawValue(rec, roundness, Int32(clamping: segments), lineThick, color)
@@ -1017,6 +1140,7 @@ public func DrawRectangleRoundedLinesEx(_ rec: Rectangle, _ roundness: Float, _ 
 /// Draw a triangle fan defined by points (first vertex is the center).
 ///
 /// Calls the C function, `DrawTriangleFanRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawTriangleFan(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ color: Color) {
     CRaylib.DrawTriangleFanRawValue(points, Int32(clamping: pointCount), color)
@@ -1025,6 +1149,7 @@ public func DrawTriangleFan(_ points: UnsafePointer<Vector2>, _ pointCount: Int,
 /// Draw a triangle strip defined by points.
 ///
 /// Calls the C function, `DrawTriangleStripRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawTriangleStrip(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ color: Color) {
     CRaylib.DrawTriangleStripRawValue(points, Int32(clamping: pointCount), color)
@@ -1033,6 +1158,7 @@ public func DrawTriangleStrip(_ points: UnsafePointer<Vector2>, _ pointCount: In
 /// Draw a regular polygon (Vector version).
 ///
 /// Calls the C function, `DrawPolyRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawPoly(_ center: Vector2, _ sides: Int, _ radius: Float, _ rotation: Float, _ color: Color) {
     CRaylib.DrawPolyRawValue(center, Int32(clamping: sides), radius, rotation, color)
@@ -1041,6 +1167,7 @@ public func DrawPoly(_ center: Vector2, _ sides: Int, _ radius: Float, _ rotatio
 /// Draw a polygon outline of n sides.
 ///
 /// Calls the C function, `DrawPolyLinesRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawPolyLines(_ center: Vector2, _ sides: Int, _ radius: Float, _ rotation: Float, _ color: Color) {
     CRaylib.DrawPolyLinesRawValue(center, Int32(clamping: sides), radius, rotation, color)
@@ -1049,6 +1176,7 @@ public func DrawPolyLines(_ center: Vector2, _ sides: Int, _ radius: Float, _ ro
 /// Draw a polygon outline of n sides with extended parameters.
 ///
 /// Calls the C function, `DrawPolyLinesExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawPolyLinesEx(_ center: Vector2, _ sides: Int, _ radius: Float, _ rotation: Float, _ lineThick: Float, _ color: Color) {
     CRaylib.DrawPolyLinesExRawValue(center, Int32(clamping: sides), radius, rotation, lineThick, color)
@@ -1057,6 +1185,7 @@ public func DrawPolyLinesEx(_ center: Vector2, _ sides: Int, _ radius: Float, _ 
 /// Draw spline: Linear, minimum 2 points.
 ///
 /// Calls the C function, `DrawSplineLinearRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSplineLinear(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ thick: Float, _ color: Color) {
     CRaylib.DrawSplineLinearRawValue(points, Int32(clamping: pointCount), thick, color)
@@ -1065,6 +1194,7 @@ public func DrawSplineLinear(_ points: UnsafePointer<Vector2>, _ pointCount: Int
 /// Draw spline: B-Spline, minimum 4 points.
 ///
 /// Calls the C function, `DrawSplineBasisRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSplineBasis(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ thick: Float, _ color: Color) {
     CRaylib.DrawSplineBasisRawValue(points, Int32(clamping: pointCount), thick, color)
@@ -1073,6 +1203,7 @@ public func DrawSplineBasis(_ points: UnsafePointer<Vector2>, _ pointCount: Int,
 /// Draw spline: Catmull-Rom, minimum 4 points.
 ///
 /// Calls the C function, `DrawSplineCatmullRomRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSplineCatmullRom(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ thick: Float, _ color: Color) {
     CRaylib.DrawSplineCatmullRomRawValue(points, Int32(clamping: pointCount), thick, color)
@@ -1081,6 +1212,7 @@ public func DrawSplineCatmullRom(_ points: UnsafePointer<Vector2>, _ pointCount:
 /// Draw spline: Quadratic Bezier, minimum 3 points (1 control point): [p1, c2, p3, c4...].
 ///
 /// Calls the C function, `DrawSplineBezierQuadraticRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSplineBezierQuadratic(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ thick: Float, _ color: Color) {
     CRaylib.DrawSplineBezierQuadraticRawValue(points, Int32(clamping: pointCount), thick, color)
@@ -1089,6 +1221,7 @@ public func DrawSplineBezierQuadratic(_ points: UnsafePointer<Vector2>, _ pointC
 /// Draw spline: Cubic Bezier, minimum 4 points (2 control points): [p1, c2, c3, p4, c5, c6...].
 ///
 /// Calls the C function, `DrawSplineBezierCubicRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSplineBezierCubic(_ points: UnsafePointer<Vector2>, _ pointCount: Int, _ thick: Float, _ color: Color) {
     CRaylib.DrawSplineBezierCubicRawValue(points, Int32(clamping: pointCount), thick, color)
@@ -1217,6 +1350,7 @@ public func ImageFromChannel(_ image: Image, _ selectedChannel: Int) -> Image {
 /// Create an image from text (default font).
 ///
 /// Calls the C function, `ImageTextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ImageText(_ text: UnsafePointer<CChar>, _ fontSize: Int, _ color: Color) -> Image {
     CRaylib.ImageTextRawValue(text, Int32(clamping: fontSize), color)
@@ -1401,6 +1535,7 @@ public func ImageDrawTriangleStrip(_ dst: UnsafeMutablePointer<Image>, _ points:
 /// Draw text (using default font) within an image (destination).
 ///
 /// Calls the C function, `ImageDrawTextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func ImageDrawText(_ dst: UnsafeMutablePointer<Image>, _ text: UnsafePointer<CChar>, _ posX: Int, _ posY: Int, _ fontSize: Int, _ color: Color) {
     CRaylib.ImageDrawTextRawValue(dst, text, Int32(clamping: posX), Int32(clamping: posY), Int32(clamping: fontSize), color)
@@ -1409,6 +1544,7 @@ public func ImageDrawText(_ dst: UnsafeMutablePointer<Image>, _ text: UnsafePoin
 /// Load cubemap from image, multiple image cubemap layouts supported.
 ///
 /// Calls the C function, `LoadTextureCubemapRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadTextureCubemap(_ image: Image, _ layout: CubemapLayout) -> TextureCubemap {
     CRaylib.LoadTextureCubemapRawValue(image, Int32(truncatingIfNeeded: layout.rawValue))
@@ -1417,6 +1553,7 @@ public func LoadTextureCubemap(_ image: Image, _ layout: CubemapLayout) -> Textu
 /// Load texture for rendering (framebuffer).
 ///
 /// Calls the C function, `LoadRenderTextureRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadRenderTexture(_ width: Int, _ height: Int) -> RenderTexture2D {
     CRaylib.LoadRenderTextureRawValue(Int32(clamping: width), Int32(clamping: height))
@@ -1425,6 +1562,7 @@ public func LoadRenderTexture(_ width: Int, _ height: Int) -> RenderTexture2D {
 /// Set texture scaling filter mode.
 ///
 /// Calls the C function, `SetTextureFilterRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetTextureFilter(_ texture: Texture2D, _ filter: TextureFilter) {
     CRaylib.SetTextureFilterRawValue(texture, Int32(truncatingIfNeeded: filter.rawValue))
@@ -1433,6 +1571,7 @@ public func SetTextureFilter(_ texture: Texture2D, _ filter: TextureFilter) {
 /// Set texture wrapping mode.
 ///
 /// Calls the C function, `SetTextureWrapRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetTextureWrap(_ texture: Texture2D, _ wrap: TextureWrap) {
     CRaylib.SetTextureWrapRawValue(texture, Int32(truncatingIfNeeded: wrap.rawValue))
@@ -1441,6 +1580,7 @@ public func SetTextureWrap(_ texture: Texture2D, _ wrap: TextureWrap) {
 /// Draw a Texture2D.
 ///
 /// Calls the C function, `DrawTextureRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawTexture(_ texture: Texture2D, _ posX: Int, _ posY: Int, _ tint: Color) {
     CRaylib.DrawTextureRawValue(texture, Int32(clamping: posX), Int32(clamping: posY), tint)
@@ -1481,6 +1621,7 @@ public func GetPixelDataSize(_ width: Int, _ height: Int, _ format: PixelFormat)
 /// Load font from file with extended parameters, use NULL for codepoints and 0 for codepointCount to load the default character set, font size is provided in pixels height.
 ///
 /// Calls the C function, `LoadFontExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadFontEx(_ fileName: UnsafePointer<CChar>, _ fontSize: Int, _ codepoints: UnsafePointer<Int32>?, _ codepointCount: Int) -> Font {
     CRaylib.LoadFontExRawValue(fileName, Int32(clamping: fontSize), codepoints, Int32(clamping: codepointCount))
@@ -1489,6 +1630,7 @@ public func LoadFontEx(_ fileName: UnsafePointer<CChar>, _ fontSize: Int, _ code
 /// Load font from Image (XNA style).
 ///
 /// Calls the C function, `LoadFontFromImageRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadFontFromImage(_ image: Image, _ key: Color, _ firstChar: Int) -> Font {
     CRaylib.LoadFontFromImageRawValue(image, key, Int32(clamping: firstChar))
@@ -1497,6 +1639,7 @@ public func LoadFontFromImage(_ image: Image, _ key: Color, _ firstChar: Int) ->
 /// Load font from memory buffer, fileType refers to extension: i.e. '.ttf'.
 ///
 /// Calls the C function, `LoadFontFromMemoryRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadFontFromMemory(_ fileType: UnsafePointer<CChar>, _ fileData: UnsafePointer<UInt8>, _ dataSize: Int, _ fontSize: Int, _ codepoints: UnsafePointer<Int32>?, _ codepointCount: Int) -> Font {
     CRaylib.LoadFontFromMemoryRawValue(fileType, fileData, Int32(clamping: dataSize), Int32(clamping: fontSize), codepoints, Int32(clamping: codepointCount))
@@ -1521,6 +1664,7 @@ public func UnloadFontData(_ glyphs: UnsafeMutablePointer<GlyphInfo>, _ glyphCou
 /// Draw current FPS.
 ///
 /// Calls the C function, `DrawFPSRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawFPS(_ posX: Int, _ posY: Int) {
     CRaylib.DrawFPSRawValue(Int32(clamping: posX), Int32(clamping: posY))
@@ -1529,6 +1673,7 @@ public func DrawFPS(_ posX: Int, _ posY: Int) {
 /// Draw text (using default font).
 ///
 /// Calls the C function, `DrawTextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawText(_ text: UnsafePointer<CChar>, _ posX: Int, _ posY: Int, _ fontSize: Int, _ color: Color) {
     CRaylib.DrawTextRawValue(text, Int32(clamping: posX), Int32(clamping: posY), Int32(clamping: fontSize), color)
@@ -1537,6 +1682,7 @@ public func DrawText(_ text: UnsafePointer<CChar>, _ posX: Int, _ posY: Int, _ f
 /// Draw one character (codepoint).
 ///
 /// Calls the C function, `DrawTextCodepointRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawTextCodepoint(_ font: Font, _ codepoint: Int, _ position: Vector2, _ fontSize: Float, _ tint: Color) {
     CRaylib.DrawTextCodepointRawValue(font, Int32(clamping: codepoint), position, fontSize, tint)
@@ -1545,6 +1691,7 @@ public func DrawTextCodepoint(_ font: Font, _ codepoint: Int, _ position: Vector
 /// Draw multiple character (codepoint).
 ///
 /// Calls the C function, `DrawTextCodepointsRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawTextCodepoints(_ font: Font, _ codepoints: UnsafePointer<Int32>, _ codepointCount: Int, _ position: Vector2, _ fontSize: Float, _ spacing: Float, _ tint: Color) {
     CRaylib.DrawTextCodepointsRawValue(font, codepoints, Int32(clamping: codepointCount), position, fontSize, spacing, tint)
@@ -1553,6 +1700,7 @@ public func DrawTextCodepoints(_ font: Font, _ codepoints: UnsafePointer<Int32>,
 /// Set vertical line spacing when drawing with line-breaks.
 ///
 /// Calls the C function, `SetTextLineSpacingRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetTextLineSpacing(_ spacing: Int) {
     CRaylib.SetTextLineSpacingRawValue(Int32(clamping: spacing))
@@ -1561,6 +1709,7 @@ public func SetTextLineSpacing(_ spacing: Int) {
 /// Measure string width for default font.
 ///
 /// Calls the C function, `MeasureTextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func MeasureText(_ text: UnsafePointer<CChar>, _ fontSize: Int) -> Int {
     Int(CRaylib.MeasureTextRawValue(text, Int32(clamping: fontSize)))
@@ -1569,6 +1718,7 @@ public func MeasureText(_ text: UnsafePointer<CChar>, _ fontSize: Int) -> Int {
 /// Measure string size for an existing array of codepoints for Font.
 ///
 /// Calls the C function, `MeasureTextCodepointsRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func MeasureTextCodepoints(_ font: Font, _ codepoints: UnsafePointer<Int32>, _ length: Int, _ fontSize: Float, _ spacing: Float) -> Vector2 {
     CRaylib.MeasureTextCodepointsRawValue(font, codepoints, Int32(clamping: length), fontSize, spacing)
@@ -1577,6 +1727,7 @@ public func MeasureTextCodepoints(_ font: Font, _ codepoints: UnsafePointer<Int3
 /// Get glyph index position in font for a codepoint (unicode character), fallback to '?' if not found.
 ///
 /// Calls the C function, `GetGlyphIndexRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetGlyphIndex(_ font: Font, _ codepoint: Int) -> Int {
     Int(CRaylib.GetGlyphIndexRawValue(font, Int32(clamping: codepoint)))
@@ -1585,6 +1736,7 @@ public func GetGlyphIndex(_ font: Font, _ codepoint: Int) -> Int {
 /// Get glyph font info data for a codepoint (unicode character), fallback to '?' if not found.
 ///
 /// Calls the C function, `GetGlyphInfoRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetGlyphInfo(_ font: Font, _ codepoint: Int) -> GlyphInfo {
     CRaylib.GetGlyphInfoRawValue(font, Int32(clamping: codepoint))
@@ -1593,6 +1745,7 @@ public func GetGlyphInfo(_ font: Font, _ codepoint: Int) -> GlyphInfo {
 /// Get glyph rectangle in font atlas for a codepoint (unicode character), fallback to '?' if not found.
 ///
 /// Calls the C function, `GetGlyphAtlasRecRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GetGlyphAtlasRec(_ font: Font, _ codepoint: Int) -> Rectangle {
     CRaylib.GetGlyphAtlasRecRawValue(font, Int32(clamping: codepoint))
@@ -1601,6 +1754,7 @@ public func GetGlyphAtlasRec(_ font: Font, _ codepoint: Int) -> Rectangle {
 /// Load UTF-8 text encoded from codepoints array.
 ///
 /// Calls the C function, `LoadUTF8RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadUTF8(_ codepoints: UnsafePointer<Int32>, _ length: Int) -> UnsafeMutablePointer<CChar>? {
     CRaylib.LoadUTF8RawValue(codepoints, Int32(clamping: length))
@@ -1609,6 +1763,7 @@ public func LoadUTF8(_ codepoints: UnsafePointer<Int32>, _ length: Int) -> Unsaf
 /// Get total number of codepoints in a UTF-8 encoded string.
 ///
 /// The C function is `GetCodepointCountRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetCodepointCount(_ text: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.GetCodepointCountRawValue(text))
@@ -1617,6 +1772,7 @@ public func GetCodepointCount(_ text: UnsafePointer<CChar>) -> Int {
 /// Get next codepoint in a UTF-8 encoded string, 0x3f('?') is returned on failure.
 ///
 /// The C function is `GetCodepointRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetCodepoint(_ text: UnsafePointer<CChar>, _ codepointSize: UnsafeMutablePointer<Int32>) -> Int {
     Int(CRaylib.GetCodepointRawValue(text, codepointSize))
@@ -1625,6 +1781,7 @@ public func GetCodepoint(_ text: UnsafePointer<CChar>, _ codepointSize: UnsafeMu
 /// Get next codepoint in a UTF-8 encoded string, 0x3f('?') is returned on failure.
 ///
 /// The C function is `GetCodepointNextRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetCodepointNext(_ text: UnsafePointer<CChar>, _ codepointSize: UnsafeMutablePointer<Int32>) -> Int {
     Int(CRaylib.GetCodepointNextRawValue(text, codepointSize))
@@ -1633,6 +1790,7 @@ public func GetCodepointNext(_ text: UnsafePointer<CChar>, _ codepointSize: Unsa
 /// Get previous codepoint in a UTF-8 encoded string, 0x3f('?') is returned on failure.
 ///
 /// The C function is `GetCodepointPreviousRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func GetCodepointPrevious(_ text: UnsafePointer<CChar>, _ codepointSize: UnsafeMutablePointer<Int32>) -> Int {
     Int(CRaylib.GetCodepointPreviousRawValue(text, codepointSize))
@@ -1641,6 +1799,7 @@ public func GetCodepointPrevious(_ text: UnsafePointer<CChar>, _ codepointSize: 
 /// Encode one codepoint into UTF-8 byte array (array length returned as parameter).
 ///
 /// Calls the C function, `CodepointToUTF8RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func CodepointToUTF8(_ codepoint: Int, _ utf8Size: UnsafeMutablePointer<Int32>) -> String {
     CRaylib.CodepointToUTF8RawValue(Int32(clamping: codepoint), utf8Size).map { String(cString: $0) } ?? ""
@@ -1649,6 +1808,7 @@ public func CodepointToUTF8(_ codepoint: Int, _ utf8Size: UnsafeMutablePointer<I
 /// Copy one string to another, returns bytes copied.
 ///
 /// The C function is `TextCopyRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func TextCopy(_ dst: UnsafeMutablePointer<CChar>, _ src: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.TextCopyRawValue(dst, src))
@@ -1657,6 +1817,7 @@ public func TextCopy(_ dst: UnsafeMutablePointer<CChar>, _ src: UnsafePointer<CC
 /// Get text length, checks for '\0' ending.
 ///
 /// The C function is `TextLengthRawValue`, which returns `UInt32`.
+@MainActor
 @inlinable
 public func TextLength(_ text: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.TextLengthRawValue(text))
@@ -1665,6 +1826,7 @@ public func TextLength(_ text: UnsafePointer<CChar>) -> Int {
 /// Get a piece of a text string.
 ///
 /// Calls the C function, `TextSubtextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextSubtext(_ text: UnsafePointer<CChar>, _ position: Int, _ length: Int) -> String {
     CRaylib.TextSubtextRawValue(text, Int32(clamping: position), Int32(clamping: length)).map { String(cString: $0) } ?? ""
@@ -1673,6 +1835,7 @@ public func TextSubtext(_ text: UnsafePointer<CChar>, _ position: Int, _ length:
 /// Remove text spaces, concat words.
 ///
 /// The C function is `TextRemoveSpacesRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextRemoveSpaces(_ text: UnsafePointer<CChar>) -> String {
     CRaylib.TextRemoveSpacesRawValue(text).map { String(cString: $0) } ?? ""
@@ -1681,6 +1844,7 @@ public func TextRemoveSpaces(_ text: UnsafePointer<CChar>) -> String {
 /// Get text between two strings.
 ///
 /// The C function is `GetTextBetweenRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func GetTextBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePointer<CChar>, _ end: UnsafePointer<CChar>) -> String {
     CRaylib.GetTextBetweenRawValue(text, begin, end).map { String(cString: $0) } ?? ""
@@ -1689,6 +1853,7 @@ public func GetTextBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePointer<
 /// Replace text string with new string.
 ///
 /// The C function is `TextReplaceRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextReplace(_ text: UnsafePointer<CChar>, _ search: UnsafePointer<CChar>, _ replacement: UnsafePointer<CChar>) -> String {
     CRaylib.TextReplaceRawValue(text, search, replacement).map { String(cString: $0) } ?? ""
@@ -1697,6 +1862,7 @@ public func TextReplace(_ text: UnsafePointer<CChar>, _ search: UnsafePointer<CC
 /// Replace text between two specific strings.
 ///
 /// The C function is `TextReplaceBetweenRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextReplaceBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePointer<CChar>, _ end: UnsafePointer<CChar>, _ replacement: UnsafePointer<CChar>) -> String {
     CRaylib.TextReplaceBetweenRawValue(text, begin, end, replacement).map { String(cString: $0) } ?? ""
@@ -1705,6 +1871,7 @@ public func TextReplaceBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePoin
 /// Find first text occurrence within a string, -1 if not found.
 ///
 /// The C function is `TextFindIndexRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func TextFindIndex(_ text: UnsafePointer<CChar>, _ search: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.TextFindIndexRawValue(text, search))
@@ -1713,6 +1880,7 @@ public func TextFindIndex(_ text: UnsafePointer<CChar>, _ search: UnsafePointer<
 /// Get upper case version of provided string.
 ///
 /// The C function is `TextToUpperRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextToUpper(_ text: UnsafePointer<CChar>) -> String {
     CRaylib.TextToUpperRawValue(text).map { String(cString: $0) } ?? ""
@@ -1721,6 +1889,7 @@ public func TextToUpper(_ text: UnsafePointer<CChar>) -> String {
 /// Get lower case version of provided string.
 ///
 /// The C function is `TextToLowerRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextToLower(_ text: UnsafePointer<CChar>) -> String {
     CRaylib.TextToLowerRawValue(text).map { String(cString: $0) } ?? ""
@@ -1729,6 +1898,7 @@ public func TextToLower(_ text: UnsafePointer<CChar>) -> String {
 /// Get Pascal case notation version of provided string.
 ///
 /// The C function is `TextToPascalRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextToPascal(_ text: UnsafePointer<CChar>) -> String {
     CRaylib.TextToPascalRawValue(text).map { String(cString: $0) } ?? ""
@@ -1737,6 +1907,7 @@ public func TextToPascal(_ text: UnsafePointer<CChar>) -> String {
 /// Get Snake case notation version of provided string.
 ///
 /// The C function is `TextToSnakeRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextToSnake(_ text: UnsafePointer<CChar>) -> String {
     CRaylib.TextToSnakeRawValue(text).map { String(cString: $0) } ?? ""
@@ -1745,6 +1916,7 @@ public func TextToSnake(_ text: UnsafePointer<CChar>) -> String {
 /// Get Camel case notation version of provided string.
 ///
 /// The C function is `TextToCamelRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@MainActor
 @inlinable
 public func TextToCamel(_ text: UnsafePointer<CChar>) -> String {
     CRaylib.TextToCamelRawValue(text).map { String(cString: $0) } ?? ""
@@ -1753,6 +1925,7 @@ public func TextToCamel(_ text: UnsafePointer<CChar>) -> String {
 /// Get integer value from text.
 ///
 /// The C function is `TextToIntegerRawValue`, which returns `Int32`.
+@MainActor
 @inlinable
 public func TextToInteger(_ text: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.TextToIntegerRawValue(text))
@@ -1761,6 +1934,7 @@ public func TextToInteger(_ text: UnsafePointer<CChar>) -> Int {
 /// Draw a triangle strip defined by points.
 ///
 /// Calls the C function, `DrawTriangleStrip3DRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawTriangleStrip3D(_ points: UnsafePointer<Vector3>, _ pointCount: Int, _ color: Color) {
     CRaylib.DrawTriangleStrip3DRawValue(points, Int32(clamping: pointCount), color)
@@ -1769,6 +1943,7 @@ public func DrawTriangleStrip3D(_ points: UnsafePointer<Vector3>, _ pointCount: 
 /// Draw sphere with extended parameters.
 ///
 /// Calls the C function, `DrawSphereExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSphereEx(_ centerPos: Vector3, _ radius: Float, _ rings: Int, _ slices: Int, _ color: Color) {
     CRaylib.DrawSphereExRawValue(centerPos, radius, Int32(clamping: rings), Int32(clamping: slices), color)
@@ -1777,6 +1952,7 @@ public func DrawSphereEx(_ centerPos: Vector3, _ radius: Float, _ rings: Int, _ 
 /// Draw sphere wires.
 ///
 /// Calls the C function, `DrawSphereWiresRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawSphereWires(_ centerPos: Vector3, _ radius: Float, _ rings: Int, _ slices: Int, _ color: Color) {
     CRaylib.DrawSphereWiresRawValue(centerPos, radius, Int32(clamping: rings), Int32(clamping: slices), color)
@@ -1785,6 +1961,7 @@ public func DrawSphereWires(_ centerPos: Vector3, _ radius: Float, _ rings: Int,
 /// Draw a cylinder/cone.
 ///
 /// Calls the C function, `DrawCylinderRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCylinder(_ position: Vector3, _ radiusTop: Float, _ radiusBottom: Float, _ height: Float, _ slices: Int, _ color: Color) {
     CRaylib.DrawCylinderRawValue(position, radiusTop, radiusBottom, height, Int32(clamping: slices), color)
@@ -1793,6 +1970,7 @@ public func DrawCylinder(_ position: Vector3, _ radiusTop: Float, _ radiusBottom
 /// Draw a cylinder with base at startPos and top at endPos.
 ///
 /// Calls the C function, `DrawCylinderExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCylinderEx(_ startPos: Vector3, _ endPos: Vector3, _ startRadius: Float, _ endRadius: Float, _ sides: Int, _ color: Color) {
     CRaylib.DrawCylinderExRawValue(startPos, endPos, startRadius, endRadius, Int32(clamping: sides), color)
@@ -1801,6 +1979,7 @@ public func DrawCylinderEx(_ startPos: Vector3, _ endPos: Vector3, _ startRadius
 /// Draw a cylinder/cone wires.
 ///
 /// Calls the C function, `DrawCylinderWiresRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCylinderWires(_ position: Vector3, _ radiusTop: Float, _ radiusBottom: Float, _ height: Float, _ slices: Int, _ color: Color) {
     CRaylib.DrawCylinderWiresRawValue(position, radiusTop, radiusBottom, height, Int32(clamping: slices), color)
@@ -1809,6 +1988,7 @@ public func DrawCylinderWires(_ position: Vector3, _ radiusTop: Float, _ radiusB
 /// Draw a cylinder wires with base at startPos and top at endPos.
 ///
 /// Calls the C function, `DrawCylinderWiresExRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCylinderWiresEx(_ startPos: Vector3, _ endPos: Vector3, _ startRadius: Float, _ endRadius: Float, _ sides: Int, _ color: Color) {
     CRaylib.DrawCylinderWiresExRawValue(startPos, endPos, startRadius, endRadius, Int32(clamping: sides), color)
@@ -1817,6 +1997,7 @@ public func DrawCylinderWiresEx(_ startPos: Vector3, _ endPos: Vector3, _ startR
 /// Draw a capsule with the center of its sphere caps at startPos and endPos.
 ///
 /// Calls the C function, `DrawCapsuleRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCapsule(_ startPos: Vector3, _ endPos: Vector3, _ radius: Float, _ slices: Int, _ rings: Int, _ color: Color) {
     CRaylib.DrawCapsuleRawValue(startPos, endPos, radius, Int32(clamping: slices), Int32(clamping: rings), color)
@@ -1825,6 +2006,7 @@ public func DrawCapsule(_ startPos: Vector3, _ endPos: Vector3, _ radius: Float,
 /// Draw capsule wireframe with the center of its sphere caps at startPos and endPos.
 ///
 /// Calls the C function, `DrawCapsuleWiresRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawCapsuleWires(_ startPos: Vector3, _ endPos: Vector3, _ radius: Float, _ slices: Int, _ rings: Int, _ color: Color) {
     CRaylib.DrawCapsuleWiresRawValue(startPos, endPos, radius, Int32(clamping: slices), Int32(clamping: rings), color)
@@ -1833,6 +2015,7 @@ public func DrawCapsuleWires(_ startPos: Vector3, _ endPos: Vector3, _ radius: F
 /// Draw a grid (centered at (0, 0, 0)).
 ///
 /// Calls the C function, `DrawGridRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawGrid(_ slices: Int, _ spacing: Float) {
     CRaylib.DrawGridRawValue(Int32(clamping: slices), spacing)
@@ -1841,6 +2024,7 @@ public func DrawGrid(_ slices: Int, _ spacing: Float) {
 /// Update mesh vertex data in GPU for a specific buffer index.
 ///
 /// Calls the C function, `UpdateMeshBufferRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func UpdateMeshBuffer(_ mesh: Mesh, _ index: Int, _ data: UnsafeRawPointer, _ dataSize: Int, _ offset: Int) {
     CRaylib.UpdateMeshBufferRawValue(mesh, Int32(clamping: index), data, Int32(clamping: dataSize), Int32(clamping: offset))
@@ -1849,6 +2033,7 @@ public func UpdateMeshBuffer(_ mesh: Mesh, _ index: Int, _ data: UnsafeRawPointe
 /// Draw multiple mesh instances with material and different transforms.
 ///
 /// Calls the C function, `DrawMeshInstancedRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func DrawMeshInstanced(_ mesh: Mesh, _ material: Material, _ transforms: UnsafePointer<Matrix>, _ instances: Int) {
     CRaylib.DrawMeshInstancedRawValue(mesh, material, transforms, Int32(clamping: instances))
@@ -1857,6 +2042,7 @@ public func DrawMeshInstanced(_ mesh: Mesh, _ material: Material, _ transforms: 
 /// Generate polygonal mesh.
 ///
 /// Calls the C function, `GenMeshPolyRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshPoly(_ sides: Int, _ radius: Float) -> Mesh {
     CRaylib.GenMeshPolyRawValue(Int32(clamping: sides), radius)
@@ -1865,6 +2051,7 @@ public func GenMeshPoly(_ sides: Int, _ radius: Float) -> Mesh {
 /// Generate plane mesh (with subdivisions).
 ///
 /// Calls the C function, `GenMeshPlaneRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshPlane(_ width: Float, _ length: Float, _ resX: Int, _ resZ: Int) -> Mesh {
     CRaylib.GenMeshPlaneRawValue(width, length, Int32(clamping: resX), Int32(clamping: resZ))
@@ -1873,6 +2060,7 @@ public func GenMeshPlane(_ width: Float, _ length: Float, _ resX: Int, _ resZ: I
 /// Generate sphere mesh (standard sphere).
 ///
 /// Calls the C function, `GenMeshSphereRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshSphere(_ radius: Float, _ rings: Int, _ slices: Int) -> Mesh {
     CRaylib.GenMeshSphereRawValue(radius, Int32(clamping: rings), Int32(clamping: slices))
@@ -1881,6 +2069,7 @@ public func GenMeshSphere(_ radius: Float, _ rings: Int, _ slices: Int) -> Mesh 
 /// Generate half-sphere mesh (no bottom cap).
 ///
 /// Calls the C function, `GenMeshHemiSphereRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshHemiSphere(_ radius: Float, _ rings: Int, _ slices: Int) -> Mesh {
     CRaylib.GenMeshHemiSphereRawValue(radius, Int32(clamping: rings), Int32(clamping: slices))
@@ -1889,6 +2078,7 @@ public func GenMeshHemiSphere(_ radius: Float, _ rings: Int, _ slices: Int) -> M
 /// Generate cylinder mesh.
 ///
 /// Calls the C function, `GenMeshCylinderRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshCylinder(_ radius: Float, _ height: Float, _ slices: Int) -> Mesh {
     CRaylib.GenMeshCylinderRawValue(radius, height, Int32(clamping: slices))
@@ -1897,6 +2087,7 @@ public func GenMeshCylinder(_ radius: Float, _ height: Float, _ slices: Int) -> 
 /// Generate cone/pyramid mesh.
 ///
 /// Calls the C function, `GenMeshConeRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshCone(_ radius: Float, _ height: Float, _ slices: Int) -> Mesh {
     CRaylib.GenMeshConeRawValue(radius, height, Int32(clamping: slices))
@@ -1905,6 +2096,7 @@ public func GenMeshCone(_ radius: Float, _ height: Float, _ slices: Int) -> Mesh
 /// Generate torus mesh.
 ///
 /// Calls the C function, `GenMeshTorusRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshTorus(_ radius: Float, _ size: Float, _ radSeg: Int, _ sides: Int) -> Mesh {
     CRaylib.GenMeshTorusRawValue(radius, size, Int32(clamping: radSeg), Int32(clamping: sides))
@@ -1913,6 +2105,7 @@ public func GenMeshTorus(_ radius: Float, _ size: Float, _ radSeg: Int, _ sides:
 /// Generate trefoil knot mesh.
 ///
 /// Calls the C function, `GenMeshKnotRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func GenMeshKnot(_ radius: Float, _ size: Float, _ radSeg: Int, _ sides: Int) -> Mesh {
     CRaylib.GenMeshKnotRawValue(radius, size, Int32(clamping: radSeg), Int32(clamping: sides))
@@ -1921,6 +2114,7 @@ public func GenMeshKnot(_ radius: Float, _ size: Float, _ radSeg: Int, _ sides: 
 /// Set texture for a material map type (MATERIAL_MAP_DIFFUSE, MATERIAL_MAP_SPECULAR...).
 ///
 /// Calls the C function, `SetMaterialTextureRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetMaterialTexture(_ material: UnsafeMutablePointer<Material>, _ mapType: MaterialMapIndex, _ texture: Texture2D) {
     CRaylib.SetMaterialTextureRawValue(material, Int32(truncatingIfNeeded: mapType.rawValue), texture)
@@ -1929,6 +2123,7 @@ public func SetMaterialTexture(_ material: UnsafeMutablePointer<Material>, _ map
 /// Set material for a mesh.
 ///
 /// Calls the C function, `SetModelMeshMaterialRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetModelMeshMaterial(_ model: UnsafeMutablePointer<Model>, _ meshId: Int, _ materialId: Int) {
     CRaylib.SetModelMeshMaterialRawValue(model, Int32(clamping: meshId), Int32(clamping: materialId))
@@ -1937,6 +2132,7 @@ public func SetModelMeshMaterial(_ model: UnsafeMutablePointer<Model>, _ meshId:
 /// Unload animation array data.
 ///
 /// Calls the C function, `UnloadModelAnimationsRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func UnloadModelAnimations(_ animations: UnsafeMutablePointer<ModelAnimation>, _ animCount: Int) {
     CRaylib.UnloadModelAnimationsRawValue(animations, Int32(clamping: animCount))
@@ -1953,6 +2149,7 @@ public func LoadWaveFromMemory(_ fileType: UnsafePointer<CChar>, _ fileData: Uns
 /// Update sound buffer with new data (default data format: 32 bit float, stereo).
 ///
 /// Calls the C function, `UpdateSoundRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func UpdateSound(_ sound: Sound, _ data: UnsafeRawPointer, _ sampleCount: Int) {
     CRaylib.UpdateSoundRawValue(sound, data, Int32(clamping: sampleCount))
@@ -1977,6 +2174,7 @@ public func WaveFormat(_ wave: UnsafeMutablePointer<Wave>, _ sampleRate: Int, _ 
 /// Load music stream from data.
 ///
 /// Calls the C function, `LoadMusicStreamFromMemoryRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadMusicStreamFromMemory(_ fileType: UnsafePointer<CChar>, _ data: UnsafePointer<UInt8>, _ dataSize: Int) -> Music {
     CRaylib.LoadMusicStreamFromMemoryRawValue(fileType, data, Int32(clamping: dataSize))
@@ -1985,6 +2183,7 @@ public func LoadMusicStreamFromMemory(_ fileType: UnsafePointer<CChar>, _ data: 
 /// Load audio stream (to stream raw audio pcm data).
 ///
 /// Calls the C function, `LoadAudioStreamRawValue`, with `Int` arguments clamped to `UInt32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func LoadAudioStream(_ sampleRate: Int, _ sampleSize: Int, _ channels: Int) -> AudioStream {
     CRaylib.LoadAudioStreamRawValue(UInt32(clamping: sampleRate), UInt32(clamping: sampleSize), UInt32(clamping: channels))
@@ -1993,6 +2192,7 @@ public func LoadAudioStream(_ sampleRate: Int, _ sampleSize: Int, _ channels: In
 /// Update audio stream buffers with data.
 ///
 /// Calls the C function, `UpdateAudioStreamRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func UpdateAudioStream(_ stream: AudioStream, _ data: UnsafeRawPointer, _ frameCount: Int) {
     CRaylib.UpdateAudioStreamRawValue(stream, data, Int32(clamping: frameCount))
@@ -2001,6 +2201,7 @@ public func UpdateAudioStream(_ stream: AudioStream, _ data: UnsafeRawPointer, _
 /// Default size for new audio streams.
 ///
 /// Calls the C function, `SetAudioStreamBufferSizeDefaultRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+@MainActor
 @inlinable
 public func SetAudioStreamBufferSizeDefault(_ size: Int) {
     CRaylib.SetAudioStreamBufferSizeDefaultRawValue(Int32(clamping: size))

@@ -3,6 +3,9 @@
 // The whole C API comes through CRaylib unchanged, with raymath and rlgl. The Swift layer
 // adds what Swift can't import from the header on its own:
 //
+// - Main-actor isolation for the functions that touch raylib's global state, the window or
+//   the GPU, from CRaylib's generated CRaylibIsolation.h; `Image` and `Wave` are
+//   `Sendable`, in Sendable.swift, so they can be loaded on another thread.
 // - Enums as Swift enums and option sets with camel-case cases (`KeyboardKey.space`,
 //   `ConfigFlags.msaa4xHint`), from the generated CRaylib.apinotes.
 // - The color macros as `Color` constants (`Color.rayWhite`), in Generated/Colors.swift.

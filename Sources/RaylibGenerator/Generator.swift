@@ -8,6 +8,8 @@ public enum Generator {
         public static let header = "Sources/CRaylib/raylib/raylib.h"
         /// The API notes beside CRaylib's module map.
         public static let apiNotes = "Sources/CRaylib/include/CRaylib.apinotes"
+        /// The redeclarations that put raylib's functions on the main actor.
+        public static let isolation = "Sources/CRaylib/include/CRaylibIsolation.h"
         /// The color constants.
         public static let colors = "Sources/Raylib/Generated/Colors.swift"
         /// The Swift-typed overloads.
@@ -21,6 +23,7 @@ public enum Generator {
         let header = try RaylibHeader(parsing: headerText)
         return [
             (Path.apiNotes, try Output.apiNotes(for: header)),
+            (Path.isolation, try Output.isolationHeader(for: header)),
             (Path.colors, Output.colors(for: header)),
             (Path.overloads, try Output.overloads(for: header)),
             (Path.fields, try Output.fields(for: header)),

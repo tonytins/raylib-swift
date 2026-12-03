@@ -25,6 +25,13 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
     case unknownFunction(String)
     /// ``Output/handWritten`` names a function another table would generate an overload for.
     case handWrittenAndGenerated(String)
+    /// ``Output/IsolationTables`` names a section heading the header no longer has.
+    case unknownSection(String)
+    /// ``Output/IsolationTables`` names a function the header doesn't declare.
+    case unknownIsolatedFunction(String)
+    /// ``Output/IsolationTables/mainActorFunctions`` names a function outside the free
+    /// sections, which is on the main actor already.
+    case mainActorOutsideFreeSection(String)
     /// A C type the generator has no Swift spelling for.
     case unsupportedType(function: String, type: String)
     /// A file couldn't be read or written.
@@ -56,6 +63,12 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
             "raylib.h no longer declares \(name); update Output.handWritten and its Swift version"
         case .handWrittenAndGenerated(let name):
             "\(name) is in Output.handWritten and another of Output's tables; pick one"
+        case .unknownSection(let section):
+            "raylib.h has no section '\(section)'; update Output.IsolationTables.freeSections"
+        case .unknownIsolatedFunction(let name):
+            "raylib.h no longer declares \(name); update Output.IsolationTables"
+        case .mainActorOutsideFreeSection(let name):
+            "\(name) isn't in a free section, so it's on the main actor already; remove it from Output.IsolationTables.mainActorFunctions"
         case .unsupportedType(let function, let type):
             "\(function): no Swift spelling for C type '\(type)'"
         case .io(let path, let reason):
