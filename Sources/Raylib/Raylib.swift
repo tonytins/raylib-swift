@@ -9,8 +9,9 @@
 // - Overloads that take `Int` where raylib takes a C `int`, and those types where the `int`
 //   holds an enum value (`IsKeyDown(.space)`), and return a copied `String` where raylib
 //   returns a C string it keeps, in Generated/Overloads.swift.
-// - Struct fields that hold an enum as an `int` (`Camera3D.projection`) as that enum, and
-//   fixed-size `char` arrays (`ModelAnimation.name`) as a `String`, in
+// - Struct fields that hold an enum as an `int` (`Camera3D.projection`) as that enum, other
+//   `int` fields (`Texture.width`) as `Int`, and fixed-size `char` arrays
+//   (`ModelAnimation.name`) as a `String`, in
 //   Generated/Fields.swift; the API notes rename the C fields to make room.
 // - FilePathList's paths as Swift strings, in FilePathList.swift.
 // - Subscripts that take the enum for a shader's locations and a material's maps, and

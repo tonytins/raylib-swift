@@ -461,10 +461,59 @@ func stringResultsNeedAStringResultInTheHeader(function: String, error: Generato
             }
         }
         """))
-    #expect(!fields.contains("boneCount"))
 
     let notes = try Output.apiNotes(for: header, typedFields: [], renamedFunctions: [])
-    #expect(notes.contains("- Name: ModelAnimation\n  Fields:\n  - Name: name\n    SwiftName: nameRawValue\n"))
+    #expect(notes.contains("""
+        - Name: ModelAnimation
+          Fields:
+          - Name: boneCount
+            SwiftName: boneCountRawValue
+          - Name: name
+            SwiftName: nameRawValue
+
+        """))
+}
+
+@Test func intFieldsBecomeInt() throws {
+    let header = try RaylibHeader(parsing: sampleHeader + "\n" + """
+        typedef enum {
+            PIXELFORMAT_UNCOMPRESSED_GRAYSCALE = 1, // 8 bit per pixel (no alpha)
+        } PixelFormat;
+
+        typedef struct Texture {
+            unsigned int id;        // OpenGL texture id
+            int width;              // Texture base width
+            int format;             // Data format (PixelFormat type)
+        } Texture;
+        """)
+    let table: [Output.TypedField] = [("Texture", "format", "PixelFormat")]
+    let fields = try Output.fields(for: header, typedFields: table)
+    #expect(fields.contains("""
+            public var width: Int {
+                get { Int(widthRawValue) }
+                set { widthRawValue = Int32(newValue) }
+            }
+        """))
+    // A typed field keeps its enum, and an unsigned one stays as imported.
+    #expect(fields.contains("public var format: PixelFormat {"))
+    #expect(!fields.contains("public var id:"))
+    #expect(fields.contains("public init(id: UInt32, width: Int, format: PixelFormat) {"))
+    #expect(fields.contains("self.init(id: id, widthRawValue: Int32(width), formatRawValue: Int32(truncatingIfNeeded: format.rawValue))"))
+    // Camera3D has a float array, so its plain int field gets a property but no initializer.
+    #expect(fields.contains("public var projection: Int {"))
+    #expect(!fields.contains("public init(position:"))
+
+    let notes = try Output.apiNotes(for: header, typedFields: table, renamedFunctions: [])
+    #expect(notes.contains("""
+        - Name: Texture
+          Fields:
+          - Name: width
+            SwiftName: widthRawValue
+          - Name: format
+            SwiftName: formatRawValue
+
+        """))
+    #expect(!notes.contains("SwiftName: idRawValue"))
 }
 
 @Test func handWrittenFunctionsAreRenamedButNotGenerated() throws {

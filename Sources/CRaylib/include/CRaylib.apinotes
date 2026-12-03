@@ -511,28 +511,100 @@ Functions:
 Tags:
 - Name: Image
   Fields:
+  - Name: width
+    SwiftName: widthRawValue
+  - Name: height
+    SwiftName: heightRawValue
+  - Name: mipmaps
+    SwiftName: mipmapsRawValue
   - Name: format
     SwiftName: formatRawValue
 - Name: Texture
   Fields:
+  - Name: width
+    SwiftName: widthRawValue
+  - Name: height
+    SwiftName: heightRawValue
+  - Name: mipmaps
+    SwiftName: mipmapsRawValue
   - Name: format
     SwiftName: formatRawValue
 - Name: NPatchInfo
   Fields:
+  - Name: left
+    SwiftName: leftRawValue
+  - Name: top
+    SwiftName: topRawValue
+  - Name: right
+    SwiftName: rightRawValue
+  - Name: bottom
+    SwiftName: bottomRawValue
   - Name: layout
     SwiftName: layoutRawValue
+- Name: GlyphInfo
+  Fields:
+  - Name: value
+    SwiftName: valueRawValue
+  - Name: offsetX
+    SwiftName: offsetXRawValue
+  - Name: offsetY
+    SwiftName: offsetYRawValue
+  - Name: advanceX
+    SwiftName: advanceXRawValue
+- Name: Font
+  Fields:
+  - Name: baseSize
+    SwiftName: baseSizeRawValue
+  - Name: glyphCount
+    SwiftName: glyphCountRawValue
+  - Name: glyphPadding
+    SwiftName: glyphPaddingRawValue
 - Name: Camera3D
   Fields:
   - Name: projection
     SwiftName: projectionRawValue
+- Name: Mesh
+  Fields:
+  - Name: vertexCount
+    SwiftName: vertexCountRawValue
+  - Name: triangleCount
+    SwiftName: triangleCountRawValue
+  - Name: boneCount
+    SwiftName: boneCountRawValue
 - Name: BoneInfo
   Fields:
   - Name: name
     SwiftName: nameRawValue
+  - Name: parent
+    SwiftName: parentRawValue
+- Name: ModelSkeleton
+  Fields:
+  - Name: boneCount
+    SwiftName: boneCountRawValue
+- Name: Model
+  Fields:
+  - Name: meshCount
+    SwiftName: meshCountRawValue
+  - Name: materialCount
+    SwiftName: materialCountRawValue
 - Name: ModelAnimation
   Fields:
   - Name: name
     SwiftName: nameRawValue
+  - Name: boneCount
+    SwiftName: boneCountRawValue
+  - Name: keyframeCount
+    SwiftName: keyframeCountRawValue
+- Name: Music
+  Fields:
+  - Name: ctxType
+    SwiftName: ctxTypeRawValue
+- Name: VrDeviceInfo
+  Fields:
+  - Name: hResolution
+    SwiftName: hResolutionRawValue
+  - Name: vResolution
+    SwiftName: vResolutionRawValue
 - Name: ConfigFlags
   EnumKind: NSOptions
 - Name: TraceLogLevel

@@ -346,10 +346,23 @@ public enum Output {
         }
     }
 
+    /// The plain `int` fields in raylib's structs that aren't in `typedFields`: sizes,
+    /// counts and offsets, such as `Texture.width` and `Model.meshCount`. The API notes
+    /// rename each to `<field>RawValue`, and `Fields.swift` puts an `Int` under the field's
+    /// own name, so it mixes with the `Int` the overloads take and return.
+    static func intFields(in header: RaylibHeader, typedFields: [TypedField]) -> [(structure: String, field: CField)] {
+        header.structs.flatMap { structure in
+            structure.fields.filter { field in
+                field.type == "int" && field.arrayCount == nil
+                    && !typedFields.contains { $0.structure == structure.name && $0.field == field.name }
+            }.map { (structure.name, $0) }
+        }
+    }
+
     /// `CRaylib.apinotes`: imports each enum as a Swift enum or option set with camel-case
     /// case names. Enums are open (`NSEnum`), so a value raylib adds later can't trap a switch.
-    /// The fields in ``typedFields`` and ``textFields(in:)`` are renamed to make room for
-    /// their Swift properties, and
+    /// The fields in ``typedFields``, ``intFields(in:typedFields:)`` and ``textFields(in:)``
+    /// are renamed to make room for their Swift properties, and
     /// every function with an overload, or in ``handWritten``, to make room for the Swift one.
     /// `renamedFunctions` defaults to those.
     public static func apiNotes(
@@ -368,23 +381,21 @@ public enum Output {
         for name in optionSets.sorted() where !header.enums.contains(where: { $0.name == name }) {
             throw GeneratorError.unknownEnum(name)
         }
-        // Renamed fields, grouped by struct in the order each struct first appears.
-        var renamedFields: [(structure: String, fields: [String])] = []
-        let fieldRenames = try typedFieldStructs(in: header, typedFields).flatMap { structure in
-            typedFields.filter { $0.structure == structure.name }.map { (structure.name, $0.field) }
-        } + textFields(in: header).map { ($0.structure, $0.field.name) }
-        for (structure, field) in fieldRenames {
-            if let index = renamedFields.firstIndex(where: { $0.structure == structure }) {
-                renamedFields[index].fields.append(field)
-            } else {
-                renamedFields.append((structure, [field]))
-            }
-        }
+        // Renamed fields, in header order.
+        _ = try typedFieldStructs(in: header, typedFields)
+        let ints = intFields(in: header, typedFields: typedFields)
+        let text = textFields(in: header)
         var tags = ""
-        for entry in renamedFields {
-            tags += "- Name: \(entry.structure)\n  Fields:\n"
-            for field in entry.fields {
-                tags += "  - Name: \(field)\n    SwiftName: \(rawFieldName(field))\n"
+        for structure in header.structs {
+            let renamed = structure.fields.filter { field in
+                typedFields.contains { $0.structure == structure.name && $0.field == field.name }
+                    || ints.contains { $0.structure == structure.name && $0.field.name == field.name }
+                    || text.contains { $0.structure == structure.name && $0.field.name == field.name }
+            }
+            guard !renamed.isEmpty else { continue }
+            tags += "- Name: \(structure.name)\n  Fields:\n"
+            for field in renamed {
+                tags += "  - Name: \(field.name)\n    SwiftName: \(rawFieldName(field.name))\n"
             }
         }
         var enumerators = ""
@@ -547,58 +558,91 @@ public enum Output {
         """
     }
 
-    /// `Fields.swift`: for each struct in ``typedFields``, a property of the Swift type under
-    /// each typed field's own name, and a memberwise initializer that takes those types; and
-    /// for each of ``textFields(in:)``, a read-only `String` under the field's own name.
+    /// `Fields.swift`: for each struct with a field in ``typedFields`` or
+    /// ``intFields(in:typedFields:)``, a property of the Swift type under each such field's
+    /// own name, and a memberwise initializer that takes those types; and for each of
+    /// ``textFields(in:)``, a read-only `String` under the field's own name.
+    ///
+    /// A struct with a C array field gets no initializer: Swift sees the array as a tuple,
+    /// which makes a poor parameter. Its imported initializers still work.
     public static func fields(for header: RaylibHeader, typedFields: [TypedField] = typedFields) throws(GeneratorError) -> String {
+        _ = try typedFieldStructs(in: header, typedFields)
+        let ints = intFields(in: header, typedFields: typedFields)
         var body = ""
-        for structure in try typedFieldStructs(in: header, typedFields) {
+        for structure in header.structs {
             let typed = Dictionary(uniqueKeysWithValues: typedFields
                 .filter { $0.structure == structure.name }
                 .map { ($0.field, $0.type) })
+            let intNames = Set(ints.filter { $0.structure == structure.name }.map(\.field.name))
+            guard !typed.isEmpty || !intNames.isEmpty else { continue }
+
             var members = ""
             for field in structure.fields {
-                guard let type = typed[field.name] else { continue }
                 let raw = rawFieldName(field.name)
                 let doc = field.comment.isEmpty ? "The \(field.name) field." : (field.comment.hasSuffix(".") ? field.comment : field.comment + ".")
-                members += """
-                    /// \(doc)
-                    ///
-                    /// raylib stores this as a C `int`, which Swift sees as `\(raw)`.
-                    public var \(field.name): \(type) {
-                        // The enum is imported open, so any raw value converts, even one
-                        // raylib adds later; the unwrap can't fail.
-                        get { \(type)(rawValue: \(type).RawValue(truncatingIfNeeded: \(raw)))! }
-                        set { \(raw) = Int32(truncatingIfNeeded: newValue.rawValue) }
+                if let type = typed[field.name] {
+                    members += """
+                        /// \(doc)
+                        ///
+                        /// raylib stores this as a C `int`, which Swift sees as `\(raw)`.
+                        public var \(field.name): \(type) {
+                            // The enum is imported open, so any raw value converts, even one
+                            // raylib adds later; the unwrap can't fail.
+                            get { \(type)(rawValue: \(type).RawValue(truncatingIfNeeded: \(raw)))! }
+                            set { \(raw) = Int32(truncatingIfNeeded: newValue.rawValue) }
+                        }
+
+
+                    """
+                } else if intNames.contains(field.name) {
+                    members += """
+                        /// \(doc)
+                        ///
+                        /// raylib stores this as a C `int`, which Swift sees as `\(raw)`. Setting a
+                        /// value outside `Int32`'s range traps.
+                        public var \(field.name): Int {
+                            get { Int(\(raw)) }
+                            set { \(raw) = Int32(newValue) }
+                        }
+
+
+                    """
+                }
+            }
+
+            var initializer = ""
+            if !structure.fields.contains(where: { $0.arrayCount != nil }) {
+                var parameters: [String] = []
+                var arguments: [String] = []
+                for field in structure.fields {
+                    if let type = typed[field.name] {
+                        parameters.append("\(field.name): \(type)")
+                        arguments.append("\(rawFieldName(field.name)): Int32(truncatingIfNeeded: \(field.name).rawValue)")
+                    } else if intNames.contains(field.name) {
+                        parameters.append("\(field.name): Int")
+                        arguments.append("\(rawFieldName(field.name)): Int32(\(field.name))")
+                    } else {
+                        var swift = try swiftType(for: field.type, in: "\(structure.name).\(field.name)", isReturn: false)
+                        // Pointer fields import as optionals, unlike pointer parameters.
+                        if field.type.hasSuffix("*") { swift += "?" }
+                        parameters.append("\(field.name): \(swift)")
+                        arguments.append("\(field.name): \(field.name)")
+                    }
+                }
+                let trapNote = intNames.isEmpty ? "" : " An `Int`\n    /// outside `Int32`'s range traps."
+                initializer = """
+                    /// Creates a value from each field, taking the typed fields as their Swift types.\(trapNote)
+                    public init(\(parameters.joined(separator: ", "))) {
+                        self.init(\(arguments.joined(separator: ", ")))
                     }
 
-
                 """
-            }
-            var parameters: [String] = []
-            var arguments: [String] = []
-            for field in structure.fields {
-                guard field.arrayCount == nil else {
-                    throw GeneratorError.unsupportedType(function: "\(structure.name).\(field.name)", type: field.type + "[]")
-                }
-                if let type = typed[field.name] {
-                    parameters.append("\(field.name): \(type)")
-                    arguments.append("\(rawFieldName(field.name)): Int32(truncatingIfNeeded: \(field.name).rawValue)")
-                } else {
-                    var swift = try swiftType(for: field.type, in: "\(structure.name).\(field.name)", isReturn: false)
-                    // Pointer fields import as optionals, unlike pointer parameters.
-                    if field.type.hasSuffix("*") { swift += "?" }
-                    parameters.append("\(field.name): \(swift)")
-                    arguments.append("\(field.name): \(field.name)")
-                }
+            } else {
+                members = String(members.dropLast())
             }
             body += """
             extension \(structure.name) {
-            \(members)    /// Creates a value from each field, taking the typed fields as their Swift types.
-                public init(\(parameters.joined(separator: ", "))) {
-                    self.init(\(arguments.joined(separator: ", ")))
-                }
-            }
+            \(members)\(initializer)}
 
 
             """
@@ -643,6 +687,7 @@ public enum Output {
         let scalars: [String: String] = [
             "void": "Void", "bool": "Bool", "int": "Int32", "unsigned int": "UInt32",
             "float": "Float", "double": "Double", "char": "CChar", "unsigned char": "UInt8",
+            "unsigned short": "UInt16",
         ]
         if let scalar = scalars[cType] { return scalar }
 

@@ -3,6 +3,33 @@
 import CRaylib
 
 extension Image {
+    /// Image base width.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `widthRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var width: Int {
+        get { Int(widthRawValue) }
+        set { widthRawValue = Int32(newValue) }
+    }
+
+    /// Image base height.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `heightRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var height: Int {
+        get { Int(heightRawValue) }
+        set { heightRawValue = Int32(newValue) }
+    }
+
+    /// Mipmap levels, 1 by default.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `mipmapsRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var mipmaps: Int {
+        get { Int(mipmapsRawValue) }
+        set { mipmapsRawValue = Int32(newValue) }
+    }
+
     /// Data format (PixelFormat type).
     ///
     /// raylib stores this as a C `int`, which Swift sees as `formatRawValue`.
@@ -13,13 +40,41 @@ extension Image {
         set { formatRawValue = Int32(truncatingIfNeeded: newValue.rawValue) }
     }
 
-    /// Creates a value from each field, taking the typed fields as their Swift types.
-    public init(data: UnsafeMutableRawPointer?, width: Int32, height: Int32, mipmaps: Int32, format: PixelFormat) {
-        self.init(data: data, width: width, height: height, mipmaps: mipmaps, formatRawValue: Int32(truncatingIfNeeded: format.rawValue))
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(data: UnsafeMutableRawPointer?, width: Int, height: Int, mipmaps: Int, format: PixelFormat) {
+        self.init(data: data, widthRawValue: Int32(width), heightRawValue: Int32(height), mipmapsRawValue: Int32(mipmaps), formatRawValue: Int32(truncatingIfNeeded: format.rawValue))
     }
 }
 
 extension Texture {
+    /// Texture base width.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `widthRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var width: Int {
+        get { Int(widthRawValue) }
+        set { widthRawValue = Int32(newValue) }
+    }
+
+    /// Texture base height.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `heightRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var height: Int {
+        get { Int(heightRawValue) }
+        set { heightRawValue = Int32(newValue) }
+    }
+
+    /// Mipmap levels, 1 by default.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `mipmapsRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var mipmaps: Int {
+        get { Int(mipmapsRawValue) }
+        set { mipmapsRawValue = Int32(newValue) }
+    }
+
     /// Data format (PixelFormat type).
     ///
     /// raylib stores this as a C `int`, which Swift sees as `formatRawValue`.
@@ -30,13 +85,50 @@ extension Texture {
         set { formatRawValue = Int32(truncatingIfNeeded: newValue.rawValue) }
     }
 
-    /// Creates a value from each field, taking the typed fields as their Swift types.
-    public init(id: UInt32, width: Int32, height: Int32, mipmaps: Int32, format: PixelFormat) {
-        self.init(id: id, width: width, height: height, mipmaps: mipmaps, formatRawValue: Int32(truncatingIfNeeded: format.rawValue))
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(id: UInt32, width: Int, height: Int, mipmaps: Int, format: PixelFormat) {
+        self.init(id: id, widthRawValue: Int32(width), heightRawValue: Int32(height), mipmapsRawValue: Int32(mipmaps), formatRawValue: Int32(truncatingIfNeeded: format.rawValue))
     }
 }
 
 extension NPatchInfo {
+    /// Left border offset.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `leftRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var left: Int {
+        get { Int(leftRawValue) }
+        set { leftRawValue = Int32(newValue) }
+    }
+
+    /// Top border offset.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `topRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var top: Int {
+        get { Int(topRawValue) }
+        set { topRawValue = Int32(newValue) }
+    }
+
+    /// Right border offset.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `rightRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var right: Int {
+        get { Int(rightRawValue) }
+        set { rightRawValue = Int32(newValue) }
+    }
+
+    /// Bottom border offset.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `bottomRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var bottom: Int {
+        get { Int(bottomRawValue) }
+        set { bottomRawValue = Int32(newValue) }
+    }
+
     /// Layout of the n-patch: 3x3, 1x3 or 3x1.
     ///
     /// raylib stores this as a C `int`, which Swift sees as `layoutRawValue`.
@@ -47,9 +139,89 @@ extension NPatchInfo {
         set { layoutRawValue = Int32(truncatingIfNeeded: newValue.rawValue) }
     }
 
-    /// Creates a value from each field, taking the typed fields as their Swift types.
-    public init(source: Rectangle, left: Int32, top: Int32, right: Int32, bottom: Int32, layout: NPatchLayout) {
-        self.init(source: source, left: left, top: top, right: right, bottom: bottom, layoutRawValue: Int32(truncatingIfNeeded: layout.rawValue))
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(source: Rectangle, left: Int, top: Int, right: Int, bottom: Int, layout: NPatchLayout) {
+        self.init(source: source, leftRawValue: Int32(left), topRawValue: Int32(top), rightRawValue: Int32(right), bottomRawValue: Int32(bottom), layoutRawValue: Int32(truncatingIfNeeded: layout.rawValue))
+    }
+}
+
+extension GlyphInfo {
+    /// Character value (Unicode).
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `valueRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var value: Int {
+        get { Int(valueRawValue) }
+        set { valueRawValue = Int32(newValue) }
+    }
+
+    /// Character offset X when drawing.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `offsetXRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var offsetX: Int {
+        get { Int(offsetXRawValue) }
+        set { offsetXRawValue = Int32(newValue) }
+    }
+
+    /// Character offset Y when drawing.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `offsetYRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var offsetY: Int {
+        get { Int(offsetYRawValue) }
+        set { offsetYRawValue = Int32(newValue) }
+    }
+
+    /// Character advance position X.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `advanceXRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var advanceX: Int {
+        get { Int(advanceXRawValue) }
+        set { advanceXRawValue = Int32(newValue) }
+    }
+
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(value: Int, offsetX: Int, offsetY: Int, advanceX: Int, image: Image) {
+        self.init(valueRawValue: Int32(value), offsetXRawValue: Int32(offsetX), offsetYRawValue: Int32(offsetY), advanceXRawValue: Int32(advanceX), image: image)
+    }
+}
+
+extension Font {
+    /// Base size (default chars height).
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `baseSizeRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var baseSize: Int {
+        get { Int(baseSizeRawValue) }
+        set { baseSizeRawValue = Int32(newValue) }
+    }
+
+    /// Number of glyph characters.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `glyphCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var glyphCount: Int {
+        get { Int(glyphCountRawValue) }
+        set { glyphCountRawValue = Int32(newValue) }
+    }
+
+    /// Padding around the glyph characters.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `glyphPaddingRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var glyphPadding: Int {
+        get { Int(glyphPaddingRawValue) }
+        set { glyphPaddingRawValue = Int32(newValue) }
+    }
+
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(baseSize: Int, glyphCount: Int, glyphPadding: Int, texture: Texture2D, recs: UnsafeMutablePointer<Rectangle>?, glyphs: UnsafeMutablePointer<GlyphInfo>?) {
+        self.init(baseSizeRawValue: Int32(baseSize), glyphCountRawValue: Int32(glyphCount), glyphPaddingRawValue: Int32(glyphPadding), texture: texture, recs: recs, glyphs: glyphs)
     }
 }
 
@@ -67,6 +239,152 @@ extension Camera3D {
     /// Creates a value from each field, taking the typed fields as their Swift types.
     public init(position: Vector3, target: Vector3, up: Vector3, fovy: Float, projection: CameraProjection) {
         self.init(position: position, target: target, up: up, fovy: fovy, projectionRawValue: Int32(truncatingIfNeeded: projection.rawValue))
+    }
+}
+
+extension Mesh {
+    /// Number of vertices stored in arrays.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `vertexCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var vertexCount: Int {
+        get { Int(vertexCountRawValue) }
+        set { vertexCountRawValue = Int32(newValue) }
+    }
+
+    /// Number of triangles stored (indexed or not).
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `triangleCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var triangleCount: Int {
+        get { Int(triangleCountRawValue) }
+        set { triangleCountRawValue = Int32(newValue) }
+    }
+
+    /// Number of bones (MAX: 256 bones).
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `boneCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var boneCount: Int {
+        get { Int(boneCountRawValue) }
+        set { boneCountRawValue = Int32(newValue) }
+    }
+
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(vertexCount: Int, triangleCount: Int, vertices: UnsafeMutablePointer<Float>?, texcoords: UnsafeMutablePointer<Float>?, texcoords2: UnsafeMutablePointer<Float>?, normals: UnsafeMutablePointer<Float>?, tangents: UnsafeMutablePointer<Float>?, colors: UnsafeMutablePointer<UInt8>?, indices: UnsafeMutablePointer<UInt16>?, boneCount: Int, boneIndices: UnsafeMutablePointer<UInt8>?, boneWeights: UnsafeMutablePointer<Float>?, animVertices: UnsafeMutablePointer<Float>?, animNormals: UnsafeMutablePointer<Float>?, vaoId: UInt32, vboId: UnsafeMutablePointer<UInt32>?) {
+        self.init(vertexCountRawValue: Int32(vertexCount), triangleCountRawValue: Int32(triangleCount), vertices: vertices, texcoords: texcoords, texcoords2: texcoords2, normals: normals, tangents: tangents, colors: colors, indices: indices, boneCountRawValue: Int32(boneCount), boneIndices: boneIndices, boneWeights: boneWeights, animVertices: animVertices, animNormals: animNormals, vaoId: vaoId, vboId: vboId)
+    }
+}
+
+extension BoneInfo {
+    /// Bone parent.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `parentRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var parent: Int {
+        get { Int(parentRawValue) }
+        set { parentRawValue = Int32(newValue) }
+    }
+}
+
+extension ModelSkeleton {
+    /// Number of bones.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `boneCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var boneCount: Int {
+        get { Int(boneCountRawValue) }
+        set { boneCountRawValue = Int32(newValue) }
+    }
+
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(boneCount: Int, bones: UnsafeMutablePointer<BoneInfo>?, bindPose: ModelAnimPose) {
+        self.init(boneCountRawValue: Int32(boneCount), bones: bones, bindPose: bindPose)
+    }
+}
+
+extension Model {
+    /// Number of meshes.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `meshCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var meshCount: Int {
+        get { Int(meshCountRawValue) }
+        set { meshCountRawValue = Int32(newValue) }
+    }
+
+    /// Number of materials.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `materialCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var materialCount: Int {
+        get { Int(materialCountRawValue) }
+        set { materialCountRawValue = Int32(newValue) }
+    }
+
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(transform: Matrix, meshCount: Int, materialCount: Int, meshes: UnsafeMutablePointer<Mesh>?, materials: UnsafeMutablePointer<Material>?, meshMaterial: UnsafeMutablePointer<Int32>?, skeleton: ModelSkeleton, currentPose: ModelAnimPose, boneMatrices: UnsafeMutablePointer<Matrix>?) {
+        self.init(transform: transform, meshCountRawValue: Int32(meshCount), materialCountRawValue: Int32(materialCount), meshes: meshes, materials: materials, meshMaterial: meshMaterial, skeleton: skeleton, currentPose: currentPose, boneMatrices: boneMatrices)
+    }
+}
+
+extension ModelAnimation {
+    /// Number of bones (per pose).
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `boneCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var boneCount: Int {
+        get { Int(boneCountRawValue) }
+        set { boneCountRawValue = Int32(newValue) }
+    }
+
+    /// Number of animation key frames.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `keyframeCountRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var keyframeCount: Int {
+        get { Int(keyframeCountRawValue) }
+        set { keyframeCountRawValue = Int32(newValue) }
+    }
+}
+
+extension Music {
+    /// Type of music context (audio filetype).
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `ctxTypeRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var ctxType: Int {
+        get { Int(ctxTypeRawValue) }
+        set { ctxTypeRawValue = Int32(newValue) }
+    }
+
+    /// Creates a value from each field, taking the typed fields as their Swift types. An `Int`
+    /// outside `Int32`'s range traps.
+    public init(stream: AudioStream, frameCount: UInt32, looping: Bool, ctxType: Int, ctxData: UnsafeMutableRawPointer?) {
+        self.init(stream: stream, frameCount: frameCount, looping: looping, ctxTypeRawValue: Int32(ctxType), ctxData: ctxData)
+    }
+}
+
+extension VrDeviceInfo {
+    /// Horizontal resolution in pixels.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `hResolutionRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var hResolution: Int {
+        get { Int(hResolutionRawValue) }
+        set { hResolutionRawValue = Int32(newValue) }
+    }
+
+    /// Vertical resolution in pixels.
+    ///
+    /// raylib stores this as a C `int`, which Swift sees as `vResolutionRawValue`. Setting a
+    /// value outside `Int32`'s range traps.
+    public var vResolution: Int {
+        get { Int(vResolutionRawValue) }
+        set { vResolutionRawValue = Int32(newValue) }
     }
 }
 

@@ -75,6 +75,31 @@ import ucrt
     #expect(GetPixelDataSize(4, 2, .uncompressedGrayscale) == 8)
 }
 
+@Test func sizeFieldsAreInt() {
+    var image = GenImageColor(4, 2, .blue)
+    defer { UnloadImage(image) }
+    let width = image.width
+    #expect(type(of: width) == Int.self && width == 4)
+    #expect(image.widthRawValue == 4)
+
+    // raylib writes the C fields, and the Swift properties read them.
+    ImageResize(&image, 6, 3)
+    #expect(image.width == 6 && image.height == 3)
+    // The fields mix with the Int overloads without conversions.
+    #expect(GetImageColor(image, image.width - 1, image.height - 1) == .blue)
+
+    var texture = Texture(id: 0, width: 16, height: 8, mipmaps: 1, format: .uncompressedR8g8b8a8)
+    texture.height = 9
+    #expect(texture.heightRawValue == 9 && texture.width == 16)
+}
+
+@Test func sizeFieldsTrapOutsideInt32() async {
+    await #expect(processExitsWith: .failure) {
+        var texture = Texture()
+        texture.width = Int(Int32.max) + 1
+    }
+}
+
 @Test func intOverloadsTakeAndReturnInt() {
     // MeasureText needs the font a window loads, so this uses another int-to-int function.
     let bound: Int = 7

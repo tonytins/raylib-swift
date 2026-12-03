@@ -98,6 +98,7 @@ raylib's header on its own. Everything else is raylib's, unchanged.
 | `SetTraceLogCallback(cb)`, where `cb` gets a format and a `va_list` | `SetTraceLogCallback { level, message in … }`, with a `TraceLogLevel` and the finished message, on every platform (Swift can't receive a `va_list` on Linux) |
 | `LoadFontData(..., FONT_SDF, &count)` (an `int` holding a `FontType`) | `LoadFontData(..., .sdf, &count)` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
+| `DrawTexture(t, w/2 - t.width/2, …)` (an `int` field, imported as `Int32`) | the same, in `Int`: every plain `int` field in raylib's structs, such as `Texture.width`, `Font.baseSize` and `Model.meshCount`, is an `Int`; setting one outside `Int32`'s range traps |
 | `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
 
 `TextFormat` passes its format to C's `vsnprintf` unchanged, so C's rules apply: `%i` reads
@@ -108,13 +109,18 @@ raylib's, it has no 1024-byte limit and doesn't reuse static buffers.
 `Int` arguments are clamped to the C type's range (`Int32`, or `UInt32` for counts and
 sizes such as `LoadRandomSequence`'s) rather than trapping.
 
+An `Int` field is a Swift property over the C field, so it can't be passed where C wants
+a pointer. Pass the C field instead: `LoadFontData(…, &font.glyphCountRawValue)`. Unlike
+arguments, an `Int` set on a field traps outside `Int32`'s range, since raylib reads
+memory by these sizes and counts.
+
 Every function with a Swift version has its C version renamed with a `RawValue` suffix:
 `DrawTextRawValue` takes `Int32`, `GetScreenWidthRawValue()` returns it, and
 `GetKeyPressedRawValue()` returns the plain key code. With both under one name, a call the
 Swift version didn't fit, such as one passing `nil` or an `Int32`, quietly used the C one
 instead. Now it's a compile error. If you see "'DrawText' has been renamed to
 'DrawTextRawValue'", the call passes an `Int32` or a `nil` the Swift version doesn't take;
-convert the argument (`Int(texture.width)`), or call the `RawValue` form on purpose.
+convert the argument (`Int(value)`), or call the `RawValue` form on purpose.
 
 Pointer parameters don't take `nil`, except where raylib gives `NULL` a meaning:
 `LoadFontEx(path, 32, nil, 0)` loads the default characters, as in C, and so do
@@ -152,8 +158,9 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   enum (or, for `ConfigFlags` and `Gesture`, an option set) and gives every case a
   camel-case name: `KEY_LEFT_SHIFT` becomes `leftShift`. Enums are imported open, so a
   value raylib adds later can't trap a `switch`. It also renames the struct fields in the
-  generator's `Output.typedFields` table, which hold an enum as a plain `int`:
-  `Camera3D.projection` becomes `projectionRawValue` in Swift. Every function with a Swift
+  generator's `Output.typedFields` table, which hold an enum as a plain `int`, and every
+  other plain `int` field: `Camera3D.projection` becomes `projectionRawValue` in Swift,
+  and `Texture.width` becomes `widthRawValue`. Every function with a Swift
   overload is renamed the same way: `GetScreenWidth` becomes `GetScreenWidthRawValue`. Renaming fields this way needs Swift 6.1.
 - **`Colors.swift`** holds raylib's color macros as `Color` constants.
 - **`Overloads.swift`** has an overload of each function that takes or returns an `int`,
@@ -166,8 +173,10 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   all the same, and the Swift one lives in `Sources/Raylib` (`TextInsert.swift`,
   `TraceLog.swift`).
 - **`Fields.swift`** gives each renamed field a property of its Swift type under the
-  field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
-  initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.
+  field's own name, so `camera.projection` is a `CameraProjection` and `texture.width` an
+  `Int`, and a memberwise initializer that takes them:
+  `Camera3D(position:target:up:fovy:projection: .perspective)`. A struct with a C array
+  field gets no initializer, since Swift would take the array as a tuple.
   It also reads each fixed-size `char` array (`ModelAnimation.name`) as a `String`; the API
   notes rename the C field to `nameRawValue`.
 
