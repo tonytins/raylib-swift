@@ -203,8 +203,8 @@ RLAPI int CountThings(char **names);                              // Another one
 
 private func overloadPlans(_ text: String = overloadHeader) throws -> [Output.OverloadPlan] {
     try Output.overloadPlans(
-        for: try RaylibHeader(parsing: text), typedParameters: [],
-        countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"], typedResults: [], nullableParameters: [], bitPatternResults: [])
+        for: try RaylibHeader(parsing: text),
+        tables: Output.OverloadTables(countParameters: [("LoadRandomSequence", "count")], countResults: ["TextLength"]))
 }
 
 private func renderedOverloads() throws -> String {
@@ -271,8 +271,7 @@ private func renderedOverloads() throws -> String {
 func countTablesNeedUnsignedIntsInTheHeader(parameters: [(function: String, parameter: String)], results: [String], error: GeneratorError) throws {
     let header = try RaylibHeader(parsing: overloadHeader)
     #expect(throws: error) {
-        try Output.overloadPlans(
-            for: header, typedParameters: [], countParameters: parameters, countResults: results, typedResults: [], nullableParameters: [], bitPatternResults: [])
+        try Output.overloadPlans(for: header, tables: Output.OverloadTables(countParameters: parameters, countResults: results))
     }
 }
 
@@ -286,8 +285,9 @@ RLAPI float GetFrameTime(void);      // Get time in seconds for last frame drawn
 
 @Test func typedResultsReturnTheirSwiftType() throws {
     let plans = try Output.overloadPlans(
-        for: try RaylibHeader(parsing: typedResultHeader), typedParameters: [], countParameters: [], countResults: [],
-        typedResults: [("GetKeyPressed", "KeyboardKey"), ("GetCharPressed", "Unicode.Scalar"), ("GetGestureDetected", "Gesture")], nullableParameters: [], bitPatternResults: [])
+        for: try RaylibHeader(parsing: typedResultHeader),
+        tables: Output.OverloadTables(
+            typedResults: [("GetKeyPressed", "KeyboardKey"), ("GetCharPressed", "Unicode.Scalar"), ("GetGestureDetected", "Gesture")]))
     #expect(plans.filter { !$0.changesParameters }.map(\.function.name) == ["GetKeyPressed", "GetCharPressed", "GetGestureDetected"])
     let output = try plans.map { try Output.overload($0) }.joined()
 
@@ -321,7 +321,7 @@ RLAPI float GetFrameTime(void);      // Get time in seconds for last frame drawn
 func typedResultsNeedAnIntResultInTheHeader(entry: (function: String, type: String), error: GeneratorError) throws {
     let header = try RaylibHeader(parsing: typedResultHeader)
     #expect(throws: error) {
-        try Output.overloadPlans(for: header, typedParameters: [], countParameters: [], countResults: [], typedResults: [entry], nullableParameters: [], bitPatternResults: [])
+        try Output.overloadPlans(for: header, tables: Output.OverloadTables(typedResults: [entry]))
     }
 }
 
@@ -338,8 +338,8 @@ private func pointerPlans(
     bitPatterns: [String] = ["ColorToInt"]
 ) throws -> [Output.OverloadPlan] {
     try Output.overloadPlans(
-        for: try RaylibHeader(parsing: pointerHeader), typedParameters: [], countParameters: [], countResults: [],
-        typedResults: [], nullableParameters: nullable, bitPatternResults: bitPatterns)
+        for: try RaylibHeader(parsing: pointerHeader),
+        tables: Output.OverloadTables(nullableParameters: nullable, bitPatternResults: bitPatterns))
 }
 
 @Test func nullableParametersTakeAnOptionalAndOthersDont() throws {
@@ -372,4 +372,97 @@ func pointerTablesNeedAMatchInTheHeader(
     nullable: [(function: String, parameter: String)], bitPatterns: [String], error: GeneratorError
 ) throws {
     #expect(throws: error) { try pointerPlans(nullable: nullable, bitPatterns: bitPatterns) }
+}
+
+/// Functions for the string-result table, and a struct with a fixed-size char array.
+private let stringHeader = """
+#define RAYLIB_VERSION "9.9"
+typedef struct ModelAnimation {
+    int boneCount;          // Number of bones
+    char name[32];          // Animation name
+} ModelAnimation;
+RLAPI const char *GetFileExtension(const char *fileName);         // Get pointer to extension for a filename string
+RLAPI const char *TextSubtext(const char *text, int position, int length); // Get a piece of a text string
+RLAPI char *TextToUpper(const char *text);                         // Get upper case version of provided string
+RLAPI const char *GetGamepadName(int gamepad);                     // Get gamepad internal name id
+RLAPI char *LoadFileText(const char *fileName);                    // Load text data from file
+"""
+
+private func stringPlans(_ entries: [(function: String, null: Output.NullString)]) throws -> [Output.OverloadPlan] {
+    try Output.overloadPlans(for: try RaylibHeader(parsing: stringHeader), tables: Output.OverloadTables(stringResults: entries))
+}
+
+@Test func stringResultsReturnACopiedString() throws {
+    let plans = try stringPlans([
+        ("GetFileExtension", .nil), ("TextSubtext", .empty), ("TextToUpper", .empty),
+        ("GetGamepadName", .nilUnless("IsGamepadAvailable(gamepad)")),
+    ])
+    let output = try plans.map { try Output.overload($0) }.joined()
+
+    #expect(output.contains("""
+        public func GetFileExtension(_ fileName: UnsafePointer<CChar>) -> String? {
+            CRaylib.GetFileExtensionRawValue(fileName).map { String(cString: $0) }
+        }
+        """))
+    #expect(output.contains("""
+        public func TextSubtext(_ text: UnsafePointer<CChar>, _ position: Int, _ length: Int) -> String {
+            CRaylib.TextSubtextRawValue(text, Int32(clamping: position), Int32(clamping: length)).map { String(cString: $0) } ?? ""
+        }
+        """))
+    // A non-const char * is borrowed too.
+    #expect(output.contains("public func TextToUpper(_ text: UnsafePointer<CChar>) -> String {"))
+    #expect(output.contains("""
+        public func GetGamepadName(_ gamepad: Int) -> String? {
+            guard IsGamepadAvailable(gamepad) else { return nil }
+            return CRaylib.GetGamepadNameRawValue(Int32(clamping: gamepad)).map { String(cString: $0) }
+        }
+        """))
+    #expect(output.contains("since raylib may reuse or free it. Returns `nil` where it returns `NULL`."))
+    // Owned strings keep their C form, and their C name.
+    #expect(!output.contains("LoadFileText"))
+}
+
+@Test(arguments: [
+    ("GetFileStem", GeneratorError.unknownParameter(function: "GetFileStem", parameter: "result")),
+    ("TextSubtext", nil),
+] as [(String, GeneratorError?)])
+func stringResultsNeedAStringResultInTheHeader(function: String, error: GeneratorError?) throws {
+    if let error {
+        #expect(throws: error) { try stringPlans([(function, .empty)]) }
+    } else {
+        #expect(try stringPlans([(function, .empty)]).contains { $0.function.name == function && $0.result == .string(.empty) })
+    }
+    // An int result isn't a string.
+    let header = try RaylibHeader(parsing: overloadHeader)
+    #expect(throws: GeneratorError.wrongType(function: "GetScreenWidth", name: "result", type: "int", expected: "char * or const char *")) {
+        try Output.overloadPlans(for: header, tables: Output.OverloadTables(stringResults: [("GetScreenWidth", .empty)]))
+    }
+}
+
+@Test func charArrayFieldsBecomeStrings() throws {
+    // The sample header has the enums the API notes check for.
+    let header = try RaylibHeader(parsing: sampleHeader + "\n" + """
+        typedef struct ModelAnimation {
+            int boneCount;          // Number of bones
+            char name[32];          // Animation name
+        } ModelAnimation;
+        """)
+    let fields = try Output.fields(for: header, typedFields: [])
+    #expect(fields.contains("""
+        extension ModelAnimation {
+            /// Animation name.
+            ///
+            /// raylib stores this as a C `char[32]`, which Swift sees as the tuple
+            /// `nameRawValue`. This reads it up to its first zero byte, and replaces invalid UTF-8.
+            public var name: String {
+                withUnsafeBytes(of: nameRawValue) { bytes in
+                    String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+                }
+            }
+        }
+        """))
+    #expect(!fields.contains("boneCount"))
+
+    let notes = try Output.apiNotes(for: header, typedFields: [], renamedFunctions: [])
+    #expect(notes.contains("- Name: ModelAnimation\n  Fields:\n  - Name: name\n    SwiftName: nameRawValue\n"))
 }

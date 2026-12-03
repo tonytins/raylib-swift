@@ -48,6 +48,8 @@ Functions:
   SwiftName: 'GetMonitorRefreshRateRawValue(_:)'
 - Name: GetMonitorName
   SwiftName: 'GetMonitorNameRawValue(_:)'
+- Name: GetClipboardText
+  SwiftName: 'GetClipboardTextRawValue()'
 - Name: BeginBlendMode
   SwiftName: 'BeginBlendModeRawValue(_:)'
 - Name: BeginScissorMode
@@ -102,6 +104,20 @@ Functions:
   SwiftName: 'FileTextFindIndexRawValue(_:_:)'
 - Name: GetFileLength
   SwiftName: 'GetFileLengthRawValue(_:)'
+- Name: GetFileExtension
+  SwiftName: 'GetFileExtensionRawValue(_:)'
+- Name: GetFileName
+  SwiftName: 'GetFileNameRawValue(_:)'
+- Name: GetFileNameWithoutExt
+  SwiftName: 'GetFileNameWithoutExtRawValue(_:)'
+- Name: GetDirectoryPath
+  SwiftName: 'GetDirectoryPathRawValue(_:)'
+- Name: GetPrevDirectoryPath
+  SwiftName: 'GetPrevDirectoryPathRawValue(_:)'
+- Name: GetWorkingDirectory
+  SwiftName: 'GetWorkingDirectoryRawValue()'
+- Name: GetApplicationDirectory
+  SwiftName: 'GetApplicationDirectoryRawValue()'
 - Name: MakeDirectory
   SwiftName: 'MakeDirectoryRawValue(_:)'
 - Name: GetDirectoryFileCount
@@ -402,12 +418,30 @@ Functions:
   SwiftName: 'TextLengthRawValue(_:)'
 - Name: TextSubtext
   SwiftName: 'TextSubtextRawValue(_:_:_:)'
+- Name: TextRemoveSpaces
+  SwiftName: 'TextRemoveSpacesRawValue(_:)'
+- Name: GetTextBetween
+  SwiftName: 'GetTextBetweenRawValue(_:_:_:)'
+- Name: TextReplace
+  SwiftName: 'TextReplaceRawValue(_:_:_:)'
+- Name: TextReplaceBetween
+  SwiftName: 'TextReplaceBetweenRawValue(_:_:_:_:)'
 - Name: TextInsert
   SwiftName: 'TextInsertRawValue(_:_:_:)'
 - Name: TextInsertAlloc
   SwiftName: 'TextInsertAllocRawValue(_:_:_:)'
 - Name: TextFindIndex
   SwiftName: 'TextFindIndexRawValue(_:_:)'
+- Name: TextToUpper
+  SwiftName: 'TextToUpperRawValue(_:)'
+- Name: TextToLower
+  SwiftName: 'TextToLowerRawValue(_:)'
+- Name: TextToPascal
+  SwiftName: 'TextToPascalRawValue(_:)'
+- Name: TextToSnake
+  SwiftName: 'TextToSnakeRawValue(_:)'
+- Name: TextToCamel
+  SwiftName: 'TextToCamelRawValue(_:)'
 - Name: TextToInteger
   SwiftName: 'TextToIntegerRawValue(_:)'
 - Name: DrawTriangleStrip3D
@@ -489,6 +523,14 @@ Tags:
   Fields:
   - Name: projection
     SwiftName: projectionRawValue
+- Name: BoneInfo
+  Fields:
+  - Name: name
+    SwiftName: nameRawValue
+- Name: ModelAnimation
+  Fields:
+  - Name: name
+    SwiftName: nameRawValue
 - Name: ConfigFlags
   EnumKind: NSOptions
 - Name: TraceLogLevel

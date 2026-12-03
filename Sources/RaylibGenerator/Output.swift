@@ -89,6 +89,70 @@ public enum Output {
         ("GetGestureDetected", "Gesture"),
     ]
 
+    /// What a string result gives where raylib would return `NULL`.
+    public enum NullString: Equatable, Sendable {
+        /// An empty string. raylib doesn't return `NULL` for valid arguments; this guards
+        /// against it anyway.
+        case empty
+        /// `nil`: `NULL` means something, such as "no extension" or "no clipboard text".
+        case `nil`
+        /// `nil` without calling raylib unless this Swift condition holds, for a function
+        /// that doesn't check its own arguments; `nil` where it returns `NULL`, too.
+        case nilUnless(String)
+    }
+
+    /// The functions that return a C string raylib owns (a static buffer the next call
+    /// overwrites, a pointer into an argument, or GLFW's memory), by function. Each returns a
+    /// Swift `String`, copied before the overload returns, so the buffer can't change under
+    /// it. Functions that return memory the caller frees (`LoadFileText`, the `…Alloc` text
+    /// functions) aren't here: a copy would change who frees it.
+    public static let stringResults: [(function: String, null: NullString)] = [
+        ("GetMonitorName", .empty),
+        ("GetClipboardText", .nil),
+        ("GetFileExtension", .nil),
+        ("GetFileName", .empty),
+        ("GetFileNameWithoutExt", .empty),
+        ("GetDirectoryPath", .empty),
+        ("GetPrevDirectoryPath", .empty),
+        ("GetWorkingDirectory", .nil),
+        ("GetApplicationDirectory", .empty),
+        ("GetKeyName", .nil),
+        // raylib reads its name array at any index; this checks the index first.
+        ("GetGamepadName", .nilUnless("IsGamepadAvailable(gamepad)")),
+        ("CodepointToUTF8", .empty),
+        ("TextSubtext", .empty),
+        ("TextRemoveSpaces", .empty),
+        ("GetTextBetween", .empty),
+        ("TextReplace", .empty),
+        ("TextReplaceBetween", .empty),
+        ("TextInsert", .empty),
+        ("TextToUpper", .empty),
+        ("TextToLower", .empty),
+        ("TextToPascal", .empty),
+        ("TextToSnake", .empty),
+        ("TextToCamel", .empty),
+    ]
+
+    /// The overload tables together, so a test can pass just the ones it checks.
+    struct OverloadTables {
+        var typedParameters: [(function: String, parameter: String, type: String)] = []
+        var countParameters: [(function: String, parameter: String)] = []
+        var nullableParameters: [(function: String, parameter: String)] = []
+        var countResults: [String] = []
+        var bitPatternResults: [String] = []
+        var typedResults: [(function: String, type: String)] = []
+        var stringResults: [(function: String, null: NullString)] = []
+
+        /// The tables above, which the generated files use.
+        static var raylib: OverloadTables {
+            OverloadTables(
+                typedParameters: Output.typedParameters, countParameters: Output.countParameters,
+                nullableParameters: Output.nullableParameters, countResults: Output.countResults,
+                bitPatternResults: Output.bitPatternResults, typedResults: Output.typedResults,
+                stringResults: Output.stringResults)
+        }
+    }
+
     /// The C name the API notes give every function that has an overload: `GetScreenWidth`
     /// becomes `GetScreenWidthRawValue`.
     static func rawFunctionName(_ function: String) -> String { function + "RawValue" }
@@ -102,45 +166,60 @@ public enum Output {
         var counts: Set<String>
         /// Pointer parameters that take an optional.
         var nullable: Set<String> = []
-        /// Whether the overload changes the result type.
-        var changesResult: Bool
-        /// The result's Swift type, from ``typedResults``, or `UInt32` for one of
-        /// ``bitPatternResults``; `nil` for `Int`.
-        var typedResult: String?
+        /// What the overload returns.
+        var result: Result
         /// Whether any parameter's type differs from C's; otherwise only the result does.
         var changesParameters: Bool
+    }
+
+    /// What an overload returns in place of the C result.
+    enum Result: Equatable {
+        /// C's own type.
+        case unchanged
+        /// `Int`, for an `int` or a count.
+        case int
+        /// `UInt32` with C's bits, from ``bitPatternResults``.
+        case bitPattern
+        /// An enum, option set or `Unicode.Scalar`, from ``typedResults``.
+        case typed(String)
+        /// A copied `String`, from ``stringResults``.
+        case string(NullString)
     }
 
     /// The overload plan for every function that gets one, in header order. Checks the
     /// tables against the header; an entry the header doesn't match stops the generator.
     static func overloadPlans(
-        for header: RaylibHeader,
-        typedParameters: [(function: String, parameter: String, type: String)] = typedParameters,
-        countParameters: [(function: String, parameter: String)] = countParameters,
-        countResults: [String] = countResults,
-        typedResults: [(function: String, type: String)] = typedResults,
-        nullableParameters: [(function: String, parameter: String)] = nullableParameters,
-        bitPatternResults: [String] = bitPatternResults
+        for header: RaylibHeader, tables: OverloadTables = .raylib
     ) throws(GeneratorError) -> [OverloadPlan] {
         let enumNames = Set(header.enums.map(\.name))
         var typedByFunction: [String: [String: String]] = [:]
-        for entry in typedParameters {
+        for entry in tables.typedParameters {
             guard enumNames.contains(entry.type) else { throw GeneratorError.unknownEnum(entry.type) }
             typedByFunction[entry.function, default: [:]][entry.parameter] = entry.type
         }
-        var typedResultByFunction: [String: String] = [:]
-        for entry in typedResults {
+        // Each function's result comes from one table at most; with two, the last wins.
+        var resultByFunction: [String: (result: Result, cType: Set<String>)] = [:]
+        for name in tables.countResults {
+            resultByFunction[name] = (.int, ["unsigned int"])
+        }
+        for name in tables.bitPatternResults {
+            resultByFunction[name] = (.bitPattern, ["int"])
+        }
+        for entry in tables.typedResults {
             guard entry.type == "Unicode.Scalar" || enumNames.contains(entry.type) else {
                 throw GeneratorError.unknownEnum(entry.type)
             }
-            typedResultByFunction[entry.function] = entry.type
+            resultByFunction[entry.function] = (.typed(entry.type), ["int"])
+        }
+        for entry in tables.stringResults {
+            resultByFunction[entry.function] = (.string(entry.null), ["const char *", "char *"])
         }
         var countsByFunction: [String: Set<String>] = [:]
-        for entry in countParameters {
+        for entry in tables.countParameters {
             countsByFunction[entry.function, default: []].insert(entry.parameter)
         }
         var nullableByFunction: [String: Set<String>] = [:]
-        for entry in nullableParameters {
+        for entry in tables.nullableParameters {
             nullableByFunction[entry.function, default: []].insert(entry.parameter)
         }
 
@@ -169,37 +248,35 @@ public enum Output {
                     throw GeneratorError.wrongType(function: function.name, name: name, type: parameter.type, expected: "a pointer")
                 }
             }
-            let isCountResult = countResults.contains(function.name)
-            if isCountResult, function.returnType != "unsigned int" {
-                throw GeneratorError.wrongType(function: function.name, name: "result", type: function.returnType, expected: "unsigned int")
+            let tableResult = resultByFunction[function.name]
+            if let tableResult, !tableResult.cType.contains(function.returnType) {
+                let expected = tableResult.cType.sorted().joined(separator: " or ")
+                throw GeneratorError.wrongType(function: function.name, name: "result", type: function.returnType, expected: expected)
             }
-            let isBitPattern = bitPatternResults.contains(function.name)
-            let typedResult = isBitPattern ? "UInt32" : typedResultByFunction[function.name]
-            if typedResult != nil, function.returnType != "int" {
-                throw GeneratorError.wrongType(function: function.name, name: "result", type: function.returnType, expected: "int")
-            }
-            let isInTable = !typed.isEmpty || !counts.isEmpty || !nullable.isEmpty || isCountResult || typedResult != nil
+            let isInTable = !typed.isEmpty || !counts.isEmpty || !nullable.isEmpty || tableResult != nil
             if isInTable { seen.insert(function.name) }
 
             let changesParameters = !typed.isEmpty || !counts.isEmpty || !nullable.isEmpty
                 || function.parameters.contains { $0.type == "int" }
-            let changesResult = function.returnType == "int" || isCountResult
-            guard !function.isVariadic, changesParameters || changesResult else { continue }
+            let result = tableResult?.result ?? (function.returnType == "int" ? .int : .unchanged)
+            guard !function.isVariadic, changesParameters || result != .unchanged else { continue }
             let plan = OverloadPlan(
                 function: function, typed: typed, counts: counts, nullable: nullable,
-                changesResult: changesResult, typedResult: typedResult, changesParameters: changesParameters)
+                result: result, changesParameters: changesParameters)
             // A function named in a table must get its overload; any other is skipped if
             // the generator can't spell one of its types, and keeps only its C form.
             if !isInTable, (try? overload(plan)) == nil { continue }
             plans.append(plan)
         }
-        for entry in typedParameters where !seen.contains(entry.function) {
+        for entry in tables.typedParameters where !seen.contains(entry.function) {
             throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
         }
-        for entry in countParameters + nullableParameters where !seen.contains(entry.function) {
+        for entry in tables.countParameters + tables.nullableParameters where !seen.contains(entry.function) {
             throw GeneratorError.unknownParameter(function: entry.function, parameter: entry.parameter)
         }
-        for name in countResults + typedResults.map(\.function) + bitPatternResults where !seen.contains(name) {
+        let resultFunctions = tables.countResults + tables.bitPatternResults
+            + tables.typedResults.map(\.function) + tables.stringResults.map(\.function)
+        for name in resultFunctions where !seen.contains(name) {
             throw GeneratorError.unknownParameter(function: name, parameter: "result")
         }
         return plans
@@ -239,12 +316,21 @@ public enum Output {
         return structs
     }
 
+    /// The fixed-size `char` arrays in raylib's structs, such as `ModelAnimation.name`, which
+    /// Swift imports as tuples of `CChar`. The API notes rename each to `<field>RawValue`, and
+    /// `Fields.swift` puts a read-only `String` under the field's own name.
+    static func textFields(in header: RaylibHeader) -> [(structure: String, field: CField)] {
+        header.structs.flatMap { structure in
+            structure.fields.filter { $0.type == "char" && $0.arrayCount != nil }.map { (structure.name, $0) }
+        }
+    }
+
     /// `CRaylib.apinotes`: imports each enum as a Swift enum or option set with camel-case
     /// case names. Enums are open (`NSEnum`), so a value raylib adds later can't trap a switch.
-    /// The fields in ``typedFields`` are renamed to make room for their typed properties, and
+    /// The fields in ``typedFields`` and ``textFields(in:)`` are renamed to make room for
+    /// their Swift properties, and
     /// every function with an overload to make room for it. `renamedFunctions` defaults to
-    /// the functions ``overloadPlans(for:typedParameters:countParameters:countResults:typedResults:nullableParameters:bitPatternResults:)``
-    /// returns.
+    /// the functions ``overloadPlans(for:tables:)`` returns.
     public static func apiNotes(
         for header: RaylibHeader, typedFields: [TypedField] = typedFields, renamedFunctions: [CFunction]? = nil
     ) throws(GeneratorError) -> String {
@@ -260,11 +346,23 @@ public enum Output {
         for name in optionSets.sorted() where !header.enums.contains(where: { $0.name == name }) {
             throw GeneratorError.unknownEnum(name)
         }
+        // Renamed fields, grouped by struct in the order each struct first appears.
+        var renamedFields: [(structure: String, fields: [String])] = []
+        let fieldRenames = try typedFieldStructs(in: header, typedFields).flatMap { structure in
+            typedFields.filter { $0.structure == structure.name }.map { (structure.name, $0.field) }
+        } + textFields(in: header).map { ($0.structure, $0.field.name) }
+        for (structure, field) in fieldRenames {
+            if let index = renamedFields.firstIndex(where: { $0.structure == structure }) {
+                renamedFields[index].fields.append(field)
+            } else {
+                renamedFields.append((structure, [field]))
+            }
+        }
         var tags = ""
-        for structure in try typedFieldStructs(in: header, typedFields) {
-            tags += "- Name: \(structure.name)\n  Fields:\n"
-            for entry in typedFields where entry.structure == structure.name {
-                tags += "  - Name: \(entry.field)\n    SwiftName: \(rawFieldName(entry.field))\n"
+        for entry in renamedFields {
+            tags += "- Name: \(entry.structure)\n  Fields:\n"
+            for field in entry.fields {
+                tags += "  - Name: \(field)\n    SwiftName: \(rawFieldName(field))\n"
             }
         }
         var enumerators = ""
@@ -364,22 +462,46 @@ public enum Output {
         let cResult = try swiftType(for: function.returnType, in: function.name, isReturn: true)
         let returnType: String
         let body: String
-        switch plan.typedResult {
-        case nil:
-            returnType = plan.changesResult ? "Int" : cResult
-            body = plan.changesResult ? "Int(\(call))" : call
-        case "UInt32":
+        var resultNote = ""
+        switch plan.result {
+        case .unchanged:
+            returnType = cResult
+            body = call
+        case .int:
+            returnType = "Int"
+            body = "Int(\(call))"
+        case .bitPattern:
             returnType = "UInt32"
             body = "UInt32(bitPattern: \(call))"
-        case let type? where optionSets.contains(type):
+            resultNote = " Returns the same bits as `UInt32`."
+        case .typed(let type) where optionSets.contains(type):
             returnType = type
             body = "\(type)(rawValue: \(type).RawValue(truncatingIfNeeded: \(call)))"
-        case "Unicode.Scalar":
+        case .typed("Unicode.Scalar"):
             returnType = "Unicode.Scalar?"
             body = "let raw = \(call)\n    return raw == 0 ? nil : Unicode.Scalar(UInt32(truncatingIfNeeded: raw))"
-        case let type?:
+            resultNote = " Returns `nil` where it returns 0."
+        case .typed(let type):
             returnType = type + "?"
             body = "let raw = \(call)\n    return raw == 0 ? nil : \(type)(rawValue: \(type).RawValue(truncatingIfNeeded: raw))"
+            resultNote = " Returns `nil` where it returns 0."
+        case .string(let null):
+            // String(cString:) replaces invalid UTF-8 rather than failing.
+            let copy = "\(call).map { String(cString: $0) }"
+            resultNote = " Copies the C string into a `String` before returning, since raylib may reuse or free it."
+            switch null {
+            case .empty:
+                returnType = "String"
+                body = copy + " ?? \"\""
+            case .nil:
+                returnType = "String?"
+                body = copy
+                resultNote += " Returns `nil` where it returns `NULL`."
+            case .nilUnless(let condition):
+                returnType = "String?"
+                body = "guard \(condition) else { return nil }\n    return \(copy)"
+                resultNote += " Returns `nil` without calling it unless `\(condition)`, and where it returns `NULL`."
+            }
         }
         let arrow = returnType == "Void" ? "" : " -> \(returnType)"
         let comment = function.comment.isEmpty ? function.name : function.comment
@@ -389,11 +511,7 @@ public enum Output {
         var note = plan.changesParameters
             ? "Calls the C function, `\(cName)`, with `Int` arguments clamped to \(clampTypes) and typed arguments' raw values."
             : "The C function is `\(cName)`, which returns `\(cResult)`."
-        if returnType == "UInt32", plan.typedResult == "UInt32" {
-            note += " Returns the same bits as `UInt32`."
-        } else if returnType.hasSuffix("?"), plan.typedResult != nil {
-            note += " Returns `nil` where it returns 0."
-        }
+        note += resultNote
         return """
         /// \(doc)
         ///
@@ -408,7 +526,8 @@ public enum Output {
     }
 
     /// `Fields.swift`: for each struct in ``typedFields``, a property of the Swift type under
-    /// each typed field's own name, and a memberwise initializer that takes those types.
+    /// each typed field's own name, and a memberwise initializer that takes those types; and
+    /// for each of ``textFields(in:)``, a read-only `String` under the field's own name.
     public static func fields(for header: RaylibHeader, typedFields: [TypedField] = typedFields) throws(GeneratorError) -> String {
         var body = ""
         for structure in try typedFieldStructs(in: header, typedFields) {
@@ -461,6 +580,31 @@ public enum Output {
 
 
             """
+        }
+        var textStructs: [String] = []
+        let text = textFields(in: header)
+        for entry in text where !textStructs.contains(entry.structure) { textStructs.append(entry.structure) }
+        for structure in textStructs {
+            var members = ""
+            for entry in text where entry.structure == structure {
+                let field = entry.field
+                let raw = rawFieldName(field.name)
+                let doc = field.comment.isEmpty ? "The \(field.name) field." : (field.comment.hasSuffix(".") ? field.comment : field.comment + ".")
+                members += """
+                    /// \(doc)
+                    ///
+                    /// raylib stores this as a C `char[\(field.arrayCount ?? "")]`, which Swift sees as the tuple
+                    /// `\(raw)`. This reads it up to its first zero byte, and replaces invalid UTF-8.
+                    public var \(field.name): String {
+                        withUnsafeBytes(of: \(raw)) { bytes in
+                            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+                        }
+                    }
+
+
+                """
+            }
+            body += "extension \(structure) {\n\(members.dropLast())}\n\n\n"
         }
         return """
         // \(banner(header))

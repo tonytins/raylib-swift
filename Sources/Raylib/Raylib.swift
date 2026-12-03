@@ -7,9 +7,12 @@
 //   `ConfigFlags.msaa4xHint`), from the generated CRaylib.apinotes.
 // - The color macros as `Color` constants (`Color.rayWhite`), in Generated/Colors.swift.
 // - Overloads that take `Int` where raylib takes a C `int`, and those types where the `int`
-//   holds an enum value (`IsKeyDown(.space)`), in Generated/Overloads.swift.
-// - Struct fields that hold an enum as an `int` (`Camera3D.projection`) as that enum, in
+//   holds an enum value (`IsKeyDown(.space)`), and return a copied `String` where raylib
+//   returns a C string it keeps, in Generated/Overloads.swift.
+// - Struct fields that hold an enum as an `int` (`Camera3D.projection`) as that enum, and
+//   fixed-size `char` arrays (`ModelAnimation.name`) as a `String`, in
 //   Generated/Fields.swift; the API notes rename the C fields to make room.
+// - FilePathList's paths as Swift strings, in FilePathList.swift.
 // - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
 // - TraceLog, variadic too, taking finished text, in TraceLog.swift.
 // - DEG2RAD and RAD2DEG, below.

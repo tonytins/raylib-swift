@@ -89,6 +89,9 @@ raylib's header on its own. Everything else is raylib's, unchanged.
 | `GetGestureDetected()` (returns an `int`) | returns a `Gesture` option set, empty when there's no gesture |
 | `Vector2Add(a, Vector2Scale(b, 2))` | `a + b * 2`, plus `Vector2.zero` and `.one`, and the same for `Vector3` |
 | `TextFormat("%02.02f ms", t)` (variadic, so Swift can't import it) | `TextFormat("%02.02f ms", t)`, returning a `String` |
+| `const char *ext = GetFileExtension(path)`, `TextToUpper(text)` (pointers into raylib's buffers) | return a Swift `String` you own; `String?` where `NULL` means something (`GetFileExtension`, `GetClipboardText`, `GetKeyName`) |
+| `anim.name`, `bone.name` (a `char[32]`, which Swift sees as a 32-element tuple) | a `String` |
+| `for (int i = 0; i < files.count; i++) files.paths[i]` | `files.strings`, an array of copies |
 | `TraceLog(LOG_WARNING, "Loaded %i", n)` (variadic) | `TraceLog(.warning, "Loaded \(n)")`, taking finished text; it honors `SetTraceLogLevel()` and callbacks, unlike `print()` |
 | `LoadFontData(..., FONT_SDF, &count)` (an `int` holding a `FontType`) | `LoadFontData(..., .sdf, &count)` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
@@ -117,6 +120,17 @@ Pointer parameters don't take `nil`, except where raylib gives `NULL` a meaning:
 `ColorToInt` returns `UInt32`, the same bits as C's `int`, so `ColorToInt(.red)` is
 `0xE62937FF` rather than a negative number, and goes straight back into `GetColor`.
 
+Functions that return a C string raylib keeps return a `String` copied before the call
+returns. In C, most point into one static buffer the next call overwrites, so
+`TextToUpper(a)` and `TextToUpper(b)` would read the same text; the copies don't.
+They're `String?` only where `NULL` means something: `GetFileExtension` (no extension),
+`GetClipboardText` (no text), `GetKeyName` (no printable name), `GetWorkingDirectory`
+(the working directory couldn't be read), and `GetGamepadName`, which is also `nil` for
+a gamepad that isn't connected, since raylib's own doesn't check the index. raylib's text
+helpers (`TextReplace`, `TextToUpper` and the rest) still cut their result at 1023 bytes,
+as in C; Swift's own string methods have no limit. Functions that return memory you free
+(`LoadFileText`, `TextReplaceAlloc`) keep their C form.
+
 ## How it's kept current
 
 Nothing in `Sources/Raylib/Generated/` or `Sources/CRaylib/include/CRaylib.apinotes` is
@@ -135,10 +149,13 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   `typedParameters` take a Swift enum or option set, `countParameters` and `countResults`
   turn `unsigned int` counts into `Int`, `typedResults` return a Swift enum, option
   set, or `Unicode.Scalar`, `nullableParameters` take an optional where raylib gives
-  `NULL` a meaning, and `bitPatternResults` return `UInt32`.
+  `NULL` a meaning, `bitPatternResults` return `UInt32`, and `stringResults` return a
+  copied `String`.
 - **`Fields.swift`** gives each renamed field a property of its Swift type under the
   field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
   initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.
+  It also reads each fixed-size `char` array (`ModelAnimation.name`) as a `String`; the API
+  notes rename the C field to `nameRawValue`.
 
 The generator reads `raylib.h` directly instead of raylib's `raylib_api.json`, which
 isn't valid JSON in raylib 6.0. When the header changes in a way it doesn't expect (a

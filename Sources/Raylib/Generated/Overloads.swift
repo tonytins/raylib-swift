@@ -180,10 +180,18 @@ public func GetMonitorRefreshRate(_ monitor: Int) -> Int {
 
 /// Get the human-readable, UTF-8 encoded name of the specified monitor.
 ///
-/// Calls the C function, `GetMonitorNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+/// Calls the C function, `GetMonitorNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
 @inlinable
-public func GetMonitorName(_ monitor: Int) -> UnsafePointer<CChar>? {
-    CRaylib.GetMonitorNameRawValue(Int32(clamping: monitor))
+public func GetMonitorName(_ monitor: Int) -> String {
+    CRaylib.GetMonitorNameRawValue(Int32(clamping: monitor)).map { String(cString: $0) } ?? ""
+}
+
+/// Get clipboard text content.
+///
+/// The C function is `GetClipboardTextRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@inlinable
+public func GetClipboardText() -> String? {
+    CRaylib.GetClipboardTextRawValue().map { String(cString: $0) }
 }
 
 /// Begin blending mode (alpha, additive, multiplied, subtract, custom).
@@ -402,6 +410,62 @@ public func GetFileLength(_ fileName: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.GetFileLengthRawValue(fileName))
 }
 
+/// Get pointer to extension for a filename string (includes dot: '.png').
+///
+/// The C function is `GetFileExtensionRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@inlinable
+public func GetFileExtension(_ fileName: UnsafePointer<CChar>) -> String? {
+    CRaylib.GetFileExtensionRawValue(fileName).map { String(cString: $0) }
+}
+
+/// Get pointer to filename for a path string.
+///
+/// The C function is `GetFileNameRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func GetFileName(_ filePath: UnsafePointer<CChar>) -> String {
+    CRaylib.GetFileNameRawValue(filePath).map { String(cString: $0) } ?? ""
+}
+
+/// Get filename string without extension (uses static string).
+///
+/// The C function is `GetFileNameWithoutExtRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func GetFileNameWithoutExt(_ filePath: UnsafePointer<CChar>) -> String {
+    CRaylib.GetFileNameWithoutExtRawValue(filePath).map { String(cString: $0) } ?? ""
+}
+
+/// Get full path for a given fileName with path (uses static string).
+///
+/// The C function is `GetDirectoryPathRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func GetDirectoryPath(_ filePath: UnsafePointer<CChar>) -> String {
+    CRaylib.GetDirectoryPathRawValue(filePath).map { String(cString: $0) } ?? ""
+}
+
+/// Get previous directory path for a given path (uses static string).
+///
+/// The C function is `GetPrevDirectoryPathRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func GetPrevDirectoryPath(_ dirPath: UnsafePointer<CChar>) -> String {
+    CRaylib.GetPrevDirectoryPathRawValue(dirPath).map { String(cString: $0) } ?? ""
+}
+
+/// Get current working directory (uses static string).
+///
+/// The C function is `GetWorkingDirectoryRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
+@inlinable
+public func GetWorkingDirectory() -> String? {
+    CRaylib.GetWorkingDirectoryRawValue().map { String(cString: $0) }
+}
+
+/// Get the directory of the running application (uses static string).
+///
+/// The C function is `GetApplicationDirectoryRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func GetApplicationDirectory() -> String {
+    CRaylib.GetApplicationDirectoryRawValue().map { String(cString: $0) } ?? ""
+}
+
 /// Create directories (including full path requested), returns 0 on success.
 ///
 /// The C function is `MakeDirectoryRawValue`, which returns `Int32`.
@@ -550,10 +614,10 @@ public func GetCharPressed() -> Unicode.Scalar? {
 
 /// Get name of a QWERTY key on the current keyboard layout (eg returns string 'q' for KEY_A on an AZERTY keyboard).
 ///
-/// Calls the C function, `GetKeyNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+/// Calls the C function, `GetKeyNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` where it returns `NULL`.
 @inlinable
-public func GetKeyName(_ key: KeyboardKey) -> UnsafePointer<CChar>? {
-    CRaylib.GetKeyNameRawValue(Int32(truncatingIfNeeded: key.rawValue))
+public func GetKeyName(_ key: KeyboardKey) -> String? {
+    CRaylib.GetKeyNameRawValue(Int32(truncatingIfNeeded: key.rawValue)).map { String(cString: $0) }
 }
 
 /// Set a custom key to exit program (default is ESC).
@@ -574,10 +638,11 @@ public func IsGamepadAvailable(_ gamepad: Int) -> Bool {
 
 /// Get gamepad internal name id.
 ///
-/// Calls the C function, `GetGamepadNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+/// Calls the C function, `GetGamepadNameRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it. Returns `nil` without calling it unless `IsGamepadAvailable(gamepad)`, and where it returns `NULL`.
 @inlinable
-public func GetGamepadName(_ gamepad: Int) -> UnsafePointer<CChar>? {
-    CRaylib.GetGamepadNameRawValue(Int32(clamping: gamepad))
+public func GetGamepadName(_ gamepad: Int) -> String? {
+    guard IsGamepadAvailable(gamepad) else { return nil }
+    return CRaylib.GetGamepadNameRawValue(Int32(clamping: gamepad)).map { String(cString: $0) }
 }
 
 /// Check if a gamepad button has been pressed once.
@@ -1575,10 +1640,10 @@ public func GetCodepointPrevious(_ text: UnsafePointer<CChar>, _ codepointSize: 
 
 /// Encode one codepoint into UTF-8 byte array (array length returned as parameter).
 ///
-/// Calls the C function, `CodepointToUTF8RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+/// Calls the C function, `CodepointToUTF8RawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
 @inlinable
-public func CodepointToUTF8(_ codepoint: Int, _ utf8Size: UnsafeMutablePointer<Int32>) -> UnsafePointer<CChar>? {
-    CRaylib.CodepointToUTF8RawValue(Int32(clamping: codepoint), utf8Size)
+public func CodepointToUTF8(_ codepoint: Int, _ utf8Size: UnsafeMutablePointer<Int32>) -> String {
+    CRaylib.CodepointToUTF8RawValue(Int32(clamping: codepoint), utf8Size).map { String(cString: $0) } ?? ""
 }
 
 /// Copy one string to another, returns bytes copied.
@@ -1599,18 +1664,50 @@ public func TextLength(_ text: UnsafePointer<CChar>) -> Int {
 
 /// Get a piece of a text string.
 ///
-/// Calls the C function, `TextSubtextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+/// Calls the C function, `TextSubtextRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
 @inlinable
-public func TextSubtext(_ text: UnsafePointer<CChar>, _ position: Int, _ length: Int) -> UnsafePointer<CChar>? {
-    CRaylib.TextSubtextRawValue(text, Int32(clamping: position), Int32(clamping: length))
+public func TextSubtext(_ text: UnsafePointer<CChar>, _ position: Int, _ length: Int) -> String {
+    CRaylib.TextSubtextRawValue(text, Int32(clamping: position), Int32(clamping: length)).map { String(cString: $0) } ?? ""
+}
+
+/// Remove text spaces, concat words.
+///
+/// The C function is `TextRemoveSpacesRawValue`, which returns `UnsafePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextRemoveSpaces(_ text: UnsafePointer<CChar>) -> String {
+    CRaylib.TextRemoveSpacesRawValue(text).map { String(cString: $0) } ?? ""
+}
+
+/// Get text between two strings.
+///
+/// The C function is `GetTextBetweenRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func GetTextBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePointer<CChar>, _ end: UnsafePointer<CChar>) -> String {
+    CRaylib.GetTextBetweenRawValue(text, begin, end).map { String(cString: $0) } ?? ""
+}
+
+/// Replace text string with new string.
+///
+/// The C function is `TextReplaceRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextReplace(_ text: UnsafePointer<CChar>, _ search: UnsafePointer<CChar>, _ replacement: UnsafePointer<CChar>) -> String {
+    CRaylib.TextReplaceRawValue(text, search, replacement).map { String(cString: $0) } ?? ""
+}
+
+/// Replace text between two specific strings.
+///
+/// The C function is `TextReplaceBetweenRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextReplaceBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePointer<CChar>, _ end: UnsafePointer<CChar>, _ replacement: UnsafePointer<CChar>) -> String {
+    CRaylib.TextReplaceBetweenRawValue(text, begin, end, replacement).map { String(cString: $0) } ?? ""
 }
 
 /// Insert text in a defined byte position.
 ///
-/// Calls the C function, `TextInsertRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
+/// Calls the C function, `TextInsertRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
 @inlinable
-public func TextInsert(_ text: UnsafePointer<CChar>, _ insert: UnsafePointer<CChar>, _ position: Int) -> UnsafeMutablePointer<CChar>? {
-    CRaylib.TextInsertRawValue(text, insert, Int32(clamping: position))
+public func TextInsert(_ text: UnsafePointer<CChar>, _ insert: UnsafePointer<CChar>, _ position: Int) -> String {
+    CRaylib.TextInsertRawValue(text, insert, Int32(clamping: position)).map { String(cString: $0) } ?? ""
 }
 
 /// Insert text in a defined byte position, memory must be MemFree().
@@ -1627,6 +1724,46 @@ public func TextInsertAlloc(_ text: UnsafePointer<CChar>, _ insert: UnsafePointe
 @inlinable
 public func TextFindIndex(_ text: UnsafePointer<CChar>, _ search: UnsafePointer<CChar>) -> Int {
     Int(CRaylib.TextFindIndexRawValue(text, search))
+}
+
+/// Get upper case version of provided string.
+///
+/// The C function is `TextToUpperRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextToUpper(_ text: UnsafePointer<CChar>) -> String {
+    CRaylib.TextToUpperRawValue(text).map { String(cString: $0) } ?? ""
+}
+
+/// Get lower case version of provided string.
+///
+/// The C function is `TextToLowerRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextToLower(_ text: UnsafePointer<CChar>) -> String {
+    CRaylib.TextToLowerRawValue(text).map { String(cString: $0) } ?? ""
+}
+
+/// Get Pascal case notation version of provided string.
+///
+/// The C function is `TextToPascalRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextToPascal(_ text: UnsafePointer<CChar>) -> String {
+    CRaylib.TextToPascalRawValue(text).map { String(cString: $0) } ?? ""
+}
+
+/// Get Snake case notation version of provided string.
+///
+/// The C function is `TextToSnakeRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextToSnake(_ text: UnsafePointer<CChar>) -> String {
+    CRaylib.TextToSnakeRawValue(text).map { String(cString: $0) } ?? ""
+}
+
+/// Get Camel case notation version of provided string.
+///
+/// The C function is `TextToCamelRawValue`, which returns `UnsafeMutablePointer<CChar>?`. Copies the C string into a `String` before returning, since raylib may reuse or free it.
+@inlinable
+public func TextToCamel(_ text: UnsafePointer<CChar>) -> String {
+    CRaylib.TextToCamelRawValue(text).map { String(cString: $0) } ?? ""
 }
 
 /// Get integer value from text.

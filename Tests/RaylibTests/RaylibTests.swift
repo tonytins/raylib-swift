@@ -1,6 +1,7 @@
 // These run without a window or GPU: they check that the C library links and that the
 // generated Swift layer matches raylib's own values.
 
+import Foundation
 import Raylib
 import Testing
 
@@ -151,6 +152,70 @@ import ucrt
     #expect(ColorToInt(.blank) == 0)
     // C's int is negative for this color.
     #expect(ColorToIntRawValue(.red) == Int32(bitPattern: 0xE62937FF))
+}
+
+@Test func stringResultsAreCopiedStrings() {
+    // raylib writes these into one static buffer; each result is a copy, so the second
+    // call doesn't change the first.
+    let upper = TextToUpper("raylib")
+    let lower = TextToLower("SWIFT")
+    #expect(upper == "RAYLIB" && lower == "swift")
+    #expect(TextSubtext("raylib", 0, 3) == "ray")
+    #expect(TextReplace("a-b-c", "-", "+") == "a+b+c")
+
+    // GetFileName points into its argument, which only lives for the call; the copy is
+    // made inside it.
+    #expect(GetFileName("/tmp/assets/scarfy.png") == "scarfy.png")
+    #expect(GetFileNameWithoutExt("/tmp/assets/scarfy.png") == "scarfy")
+    #expect(GetDirectoryPath("/tmp/assets/scarfy.png") == "/tmp/assets")
+
+    // nil where NULL means something.
+    #expect(GetFileExtension("scarfy.png") == ".png")
+    #expect(GetFileExtension("README") == nil)
+    #expect(GetWorkingDirectory() != nil)
+
+    var size: Int32 = 0
+    #expect(CodepointToUTF8(0x2605, &size) == "★" && size == 3)
+}
+
+@Test func gamepadNameChecksTheIndex() {
+    // raylib's GetGamepadName reads its name array at any index.
+    #expect(GetGamepadName(0) == nil)
+    #expect(GetGamepadName(1000) == nil)
+    #expect(GetGamepadName(-1) == nil)
+}
+
+@Test func charArrayFieldsReadAsStrings() {
+    var animation = ModelAnimation()
+    #expect(animation.name == "")
+    withUnsafeMutableBytes(of: &animation.nameRawValue) { bytes in
+        for (index, byte) in "walk ★".utf8.enumerated() { bytes[index] = byte }
+    }
+    #expect(animation.name == "walk ★")
+
+    // A name that fills the array has no zero byte; the read stops at the end.
+    withUnsafeMutableBytes(of: &animation.nameRawValue) { bytes in
+        for index in bytes.indices { bytes[index] = UInt8(ascii: "a") }
+    }
+    #expect(animation.name == String(repeating: "a", count: 32))
+}
+
+@Test func filePathListCopiesItsPaths() throws {
+    #expect(FilePathList().strings == [])
+
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("raylib-swift-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    for name in ["a.txt", "b ★.png"] {
+        try Data("x".utf8).write(to: directory.appendingPathComponent(name))
+    }
+
+    let list = LoadDirectoryFiles(directory.path)
+    let paths = list.strings
+    UnloadDirectoryFiles(list)
+    // The copies outlive the list.
+    #expect(Set(paths.map { GetFileName($0) }) == ["a.txt", "b ★.png"])
 }
 
 @Test func typedOverloadsTakeIntForTheirOtherParameters() {

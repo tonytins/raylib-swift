@@ -69,3 +69,29 @@ extension Camera3D {
         self.init(position: position, target: target, up: up, fovy: fovy, projectionRawValue: Int32(truncatingIfNeeded: projection.rawValue))
     }
 }
+
+extension BoneInfo {
+    /// Bone name.
+    ///
+    /// raylib stores this as a C `char[32]`, which Swift sees as the tuple
+    /// `nameRawValue`. This reads it up to its first zero byte, and replaces invalid UTF-8.
+    public var name: String {
+        withUnsafeBytes(of: nameRawValue) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+}
+
+
+extension ModelAnimation {
+    /// Animation name.
+    ///
+    /// raylib stores this as a C `char[32]`, which Swift sees as the tuple
+    /// `nameRawValue`. This reads it up to its first zero byte, and replaces invalid UTF-8.
+    public var name: String {
+        withUnsafeBytes(of: nameRawValue) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+}
+
