@@ -178,6 +178,47 @@ import ucrt
     #expect(CodepointToUTF8(0x2605, &size) == "★" && size == 3)
 }
 
+@Test func textInsertIsSwiftsOwn() {
+    // raylib 6.0's gives "ralib" here, and reads past the end of the text.
+    #expect(TextInsert("rylib", "a", 1) == "raylib")
+    #expect(TextInsert("lib", "ray", 0) == "raylib")
+    #expect(TextInsert("ray", "lib", 3) == "raylib")
+    #expect(TextInsert("ray", "lib", 99) == "raylib")
+    #expect(TextInsert("lib", "ray", -5) == "raylib")
+    #expect(TextInsert("★", "x", 1) == "\u{FFFD}x\u{FFFD}\u{FFFD}")
+    #expect(TextInsert(String(repeating: "a", count: 2000), "b", 0).utf8.count == 2001)
+}
+
+@Test func shaderLocationsTakeTheEnum() {
+    let locs = UnsafeMutablePointer<Int32>.allocate(capacity: Int(RL_MAX_SHADER_LOCATIONS))
+    locs.initialize(repeating: -1, count: Int(RL_MAX_SHADER_LOCATIONS))
+    defer { locs.deallocate() }
+    let shader = Shader(id: 0, locs: locs)
+
+    #expect(shader[.vectorView] == -1)
+    shader[.vectorView] = 7
+    #expect(locs[Int(ShaderLocationIndex.vectorView.rawValue)] == 7)
+    // A copy shares the array, as in C.
+    let copy = shader
+    #expect(copy[.vectorView] == 7)
+    shader[.mapDiffuse] = 3
+    #expect(shader[.mapAlbedo] == 3)
+}
+
+@Test func materialMapsTakeTheEnum() {
+    let maps = UnsafeMutablePointer<MaterialMap>.allocate(capacity: 12)
+    maps.initialize(repeating: MaterialMap(), count: 12)
+    defer { maps.deallocate() }
+    var material = Material()
+    material.maps = maps
+
+    material.maps[.albedo].color = .red
+    #expect(maps[Int(MaterialMapIndex.albedo.rawValue)].color == .red)
+    #expect(material.maps[.diffuse].color == .red)
+    material.maps[.specular].value = 0.5
+    #expect(maps[Int(MaterialMapIndex.metalness.rawValue)].value == 0.5)
+}
+
 @Test func gamepadNameChecksTheIndex() {
     // raylib's GetGamepadName reads its name array at any index.
     #expect(GetGamepadName(0) == nil)

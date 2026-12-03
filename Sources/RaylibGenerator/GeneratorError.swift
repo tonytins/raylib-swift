@@ -21,6 +21,10 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
     case untypedField(structure: String, field: String, type: String)
     /// A table entry's parameter or result (`name`) is now `type`, not the `expected` C type.
     case wrongType(function: String, name: String, type: String, expected: String)
+    /// ``Output/handWritten`` names a function the header doesn't declare.
+    case unknownFunction(String)
+    /// ``Output/handWritten`` names a function another table would generate an overload for.
+    case handWrittenAndGenerated(String)
     /// A C type the generator has no Swift spelling for.
     case unsupportedType(function: String, type: String)
     /// A file couldn't be read or written.
@@ -48,6 +52,10 @@ public enum GeneratorError: Error, Equatable, CustomStringConvertible {
             "\(structure).\(field) is now '\(type)', not int; update Output.typedFields"
         case .wrongType(let function, let name, let type, let expected):
             "\(function)'s \(name) is now '\(type)', not \(expected); update Output's tables"
+        case .unknownFunction(let name):
+            "raylib.h no longer declares \(name); update Output.handWritten and its Swift version"
+        case .handWrittenAndGenerated(let name):
+            "\(name) is in Output.handWritten and another of Output's tables; pick one"
         case .unsupportedType(let function, let type):
             "\(function): no Swift spelling for C type '\(type)'"
         case .io(let path, let reason):

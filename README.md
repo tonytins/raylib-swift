@@ -92,6 +92,8 @@ raylib's header on its own. Everything else is raylib's, unchanged.
 | `const char *ext = GetFileExtension(path)`, `TextToUpper(text)` (pointers into raylib's buffers) | return a Swift `String` you own; `String?` where `NULL` means something (`GetFileExtension`, `GetClipboardText`, `GetKeyName`) |
 | `anim.name`, `bone.name` (a `char[32]`, which Swift sees as a 32-element tuple) | a `String` |
 | `for (int i = 0; i < files.count; i++) files.paths[i]` | `files.strings`, an array of copies |
+| `shader.locs[SHADER_LOC_VECTOR_VIEW] = GetShaderLocation(shader, "viewPos")` | `shader[.vectorView] = GetShaderLocation(shader, "viewPos")`, in `Int` |
+| `model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = t` | `model.materials[0].maps[.diffuse].texture = t`; `.diffuse` and `.specular` are raylib's other names for `.albedo` and `.metalness`, as `.mapDiffuse` is for `.mapAlbedo` |
 | `TraceLog(LOG_WARNING, "Loaded %i", n)` (variadic) | `TraceLog(.warning, "Loaded \(n)")`, taking finished text; it honors `SetTraceLogLevel()` and callbacks, unlike `print()` |
 | `LoadFontData(..., FONT_SDF, &count)` (an `int` holding a `FontType`) | `LoadFontData(..., .sdf, &count)` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
@@ -117,6 +119,11 @@ Pointer parameters don't take `nil`, except where raylib gives `NULL` a meaning:
 `LoadFontEx(path, 32, nil, 0)` loads the default characters, as in C, and so do
 `LoadFontFromMemory` and `LoadFontData`; `GetDirectoryFileCountEx` takes a `nil` filter.
 
+Typed fields and results take any raw value, as C does, since the enums are imported
+open. `Texture.format` can hold `19`, a GL depth format rlgl uses that `PixelFormat`
+doesn't name; `PixelFormat(rawValue: 19)!` stores it, and `texture.format.rawValue` reads
+it back. Don't rely on a `switch` over such a field covering every value.
+
 `ColorToInt` returns `UInt32`, the same bits as C's `int`, so `ColorToInt(.red)` is
 `0xE62937FF` rather than a negative number, and goes straight back into `GetColor`.
 
@@ -128,7 +135,9 @@ They're `String?` only where `NULL` means something: `GetFileExtension` (no exte
 (the working directory couldn't be read), and `GetGamepadName`, which is also `nil` for
 a gamepad that isn't connected, since raylib's own doesn't check the index. raylib's text
 helpers (`TextReplace`, `TextToUpper` and the rest) still cut their result at 1023 bytes,
-as in C; Swift's own string methods have no limit. Functions that return memory you free
+as in C; Swift's own string methods have no limit. `TextInsert` is the exception: raylib
+6.0's drops characters and reads past the end of its text, so raylib-swift's is written in
+Swift, with no limit, and never calls raylib's (still there as `TextInsertRawValue`). Functions that return memory you free
 (`LoadFileText`, `TextReplaceAlloc`) keep their C form.
 
 ## How it's kept current
@@ -150,7 +159,8 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   turn `unsigned int` counts into `Int`, `typedResults` return a Swift enum, option
   set, or `Unicode.Scalar`, `nullableParameters` take an optional where raylib gives
   `NULL` a meaning, `bitPatternResults` return `UInt32`, and `stringResults` return a
-  copied `String`.
+  copied `String`. Functions in `handWritten` get no overload: their C form is renamed
+  all the same, and the Swift one lives in `Sources/Raylib` (`TextInsert.swift`).
 - **`Fields.swift`** gives each renamed field a property of its Swift type under the
   field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
   initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.

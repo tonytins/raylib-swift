@@ -44,6 +44,7 @@ public enum Output {
         ("SetPixelColor", "format", "PixelFormat"),
         ("GetPixelDataSize", "format", "PixelFormat"),
         ("LoadFontData", "type", "FontType"),
+        ("SetMaterialTexture", "mapType", "MaterialMapIndex"),
     ]
 
     /// The pointer parameters raylib gives a meaning to `NULL` for, by function: "the default
@@ -125,13 +126,20 @@ public enum Output {
         ("GetTextBetween", .empty),
         ("TextReplace", .empty),
         ("TextReplaceBetween", .empty),
-        ("TextInsert", .empty),
         ("TextToUpper", .empty),
         ("TextToLower", .empty),
         ("TextToPascal", .empty),
         ("TextToSnake", .empty),
         ("TextToCamel", .empty),
     ]
+
+    /// The functions raylib-swift writes by hand in place of raylib's, because raylib's has
+    /// a bug the overload can't work around. The API notes rename the C function to
+    /// `<name>RawValue`, as for an overload, but nothing is generated for it.
+    ///
+    /// - `TextInsert` reads past the end of its text and drops characters (raylib 6.0); the
+    ///   Swift one is in TextInsert.swift.
+    public static let handWritten: [String] = ["TextInsert"]
 
     /// The overload tables together, so a test can pass just the ones it checks.
     struct OverloadTables {
@@ -142,6 +150,7 @@ public enum Output {
         var bitPatternResults: [String] = []
         var typedResults: [(function: String, type: String)] = []
         var stringResults: [(function: String, null: NullString)] = []
+        var handWritten: [String] = []
 
         /// The tables above, which the generated files use.
         static var raylib: OverloadTables {
@@ -149,7 +158,7 @@ public enum Output {
                 typedParameters: Output.typedParameters, countParameters: Output.countParameters,
                 nullableParameters: Output.nullableParameters, countResults: Output.countResults,
                 bitPatternResults: Output.bitPatternResults, typedResults: Output.typedResults,
-                stringResults: Output.stringResults)
+                stringResults: Output.stringResults, handWritten: Output.handWritten)
         }
     }
 
@@ -226,6 +235,10 @@ public enum Output {
         var plans: [OverloadPlan] = []
         var seen: Set<String> = []
         for function in header.functions {
+            if tables.handWritten.contains(function.name) {
+                seen.insert(function.name)
+                continue
+            }
             let typed = typedByFunction[function.name] ?? [:]
             let counts = countsByFunction[function.name] ?? []
             let nullable = nullableByFunction[function.name] ?? []
@@ -276,6 +289,12 @@ public enum Output {
         }
         let resultFunctions = tables.countResults + tables.bitPatternResults
             + tables.typedResults.map(\.function) + tables.stringResults.map(\.function)
+        let tabled = tables.typedParameters.map(\.function) + tables.countParameters.map(\.function)
+            + tables.nullableParameters.map(\.function) + resultFunctions
+        for name in tables.handWritten {
+            if tabled.contains(name) { throw GeneratorError.handWrittenAndGenerated(name) }
+            if !seen.contains(name) { throw GeneratorError.unknownFunction(name) }
+        }
         for name in resultFunctions where !seen.contains(name) {
             throw GeneratorError.unknownParameter(function: name, parameter: "result")
         }
@@ -329,14 +348,15 @@ public enum Output {
     /// case names. Enums are open (`NSEnum`), so a value raylib adds later can't trap a switch.
     /// The fields in ``typedFields`` and ``textFields(in:)`` are renamed to make room for
     /// their Swift properties, and
-    /// every function with an overload to make room for it. `renamedFunctions` defaults to
-    /// the functions ``overloadPlans(for:tables:)`` returns.
+    /// every function with an overload, or in ``handWritten``, to make room for the Swift one.
+    /// `renamedFunctions` defaults to those.
     public static func apiNotes(
         for header: RaylibHeader, typedFields: [TypedField] = typedFields, renamedFunctions: [CFunction]? = nil
     ) throws(GeneratorError) -> String {
         var renamed = renamedFunctions ?? []
         if renamedFunctions == nil {
-            renamed = try overloadPlans(for: header).map(\.function)
+            let names = Set(try overloadPlans(for: header).map(\.function.name) + handWritten)
+            renamed = header.functions.filter { names.contains($0.name) }
         }
         var functions = ""
         for function in renamed {

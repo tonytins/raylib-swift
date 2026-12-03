@@ -466,3 +466,18 @@ func stringResultsNeedAStringResultInTheHeader(function: String, error: Generato
     let notes = try Output.apiNotes(for: header, typedFields: [], renamedFunctions: [])
     #expect(notes.contains("- Name: ModelAnimation\n  Fields:\n  - Name: name\n    SwiftName: nameRawValue\n"))
 }
+
+@Test func handWrittenFunctionsAreRenamedButNotGenerated() throws {
+    let header = try RaylibHeader(parsing: stringHeader)
+    let plans = try Output.overloadPlans(
+        for: header, tables: Output.OverloadTables(stringResults: [("TextSubtext", .empty)], handWritten: ["GetGamepadName"]))
+    #expect(plans.map(\.function.name) == ["TextSubtext"])
+
+    #expect(throws: GeneratorError.unknownFunction("TextInsert")) {
+        try Output.overloadPlans(for: header, tables: Output.OverloadTables(handWritten: ["TextInsert"]))
+    }
+    #expect(throws: GeneratorError.handWrittenAndGenerated("TextSubtext")) {
+        try Output.overloadPlans(
+            for: header, tables: Output.OverloadTables(stringResults: [("TextSubtext", .empty)], handWritten: ["TextSubtext"]))
+    }
+}

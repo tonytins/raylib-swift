@@ -13,6 +13,9 @@
 //   fixed-size `char` arrays (`ModelAnimation.name`) as a `String`, in
 //   Generated/Fields.swift; the API notes rename the C fields to make room.
 // - FilePathList's paths as Swift strings, in FilePathList.swift.
+// - Subscripts that take the enum for a shader's locations and a material's maps, and
+//   raylib's alias names for them (`.diffuse`), in ShaderLocations.swift and MaterialMaps.swift.
+// - TextInsert, written in Swift because raylib 6.0's reads past its text, in TextInsert.swift.
 // - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
 // - TraceLog, variadic too, taking finished text, in TraceLog.swift.
 // - DEG2RAD and RAD2DEG, below.

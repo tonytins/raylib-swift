@@ -1702,14 +1702,6 @@ public func TextReplaceBetween(_ text: UnsafePointer<CChar>, _ begin: UnsafePoin
     CRaylib.TextReplaceBetweenRawValue(text, begin, end, replacement).map { String(cString: $0) } ?? ""
 }
 
-/// Insert text in a defined byte position.
-///
-/// Calls the C function, `TextInsertRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values. Copies the C string into a `String` before returning, since raylib may reuse or free it.
-@inlinable
-public func TextInsert(_ text: UnsafePointer<CChar>, _ insert: UnsafePointer<CChar>, _ position: Int) -> String {
-    CRaylib.TextInsertRawValue(text, insert, Int32(clamping: position)).map { String(cString: $0) } ?? ""
-}
-
 /// Insert text in a defined byte position, memory must be MemFree().
 ///
 /// Calls the C function, `TextInsertAllocRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
@@ -1938,8 +1930,8 @@ public func GenMeshKnot(_ radius: Float, _ size: Float, _ radSeg: Int, _ sides: 
 ///
 /// Calls the C function, `SetMaterialTextureRawValue`, with `Int` arguments clamped to `Int32` and typed arguments' raw values.
 @inlinable
-public func SetMaterialTexture(_ material: UnsafeMutablePointer<Material>, _ mapType: Int, _ texture: Texture2D) {
-    CRaylib.SetMaterialTextureRawValue(material, Int32(clamping: mapType), texture)
+public func SetMaterialTexture(_ material: UnsafeMutablePointer<Material>, _ mapType: MaterialMapIndex, _ texture: Texture2D) {
+    CRaylib.SetMaterialTextureRawValue(material, Int32(truncatingIfNeeded: mapType.rawValue), texture)
 }
 
 /// Set material for a mesh.
