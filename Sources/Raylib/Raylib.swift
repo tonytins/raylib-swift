@@ -18,7 +18,8 @@
 // - TextInsert and TextInsertAlloc, written in Swift because raylib 6.0's read past their
 //   text, in TextInsert.swift.
 // - TextFormat, which C exports as a variadic function Swift can't call, in TextFormat.swift.
-// - TraceLog, variadic too, taking finished text, in TraceLog.swift.
+// - TraceLog, variadic too, taking finished text, and SetTraceLogCallback, whose callback
+//   gets the finished message instead of a va_list, in TraceLog.swift.
 // - DEG2RAD and RAD2DEG, below.
 
 @_exported import CRaylib

@@ -9,7 +9,8 @@ let package = Package(
         .library(name: "Raylib", targets: ["Raylib"]),
     ],
     targets: [
-        // raylib itself, vendored unmodified in raylib/ by scripts/update-raylib.sh.
+        // raylib itself, vendored unmodified in raylib/ by scripts/update-raylib.sh, plus
+        // tracelog.c, which formats log messages for SetTraceLogCallback's Swift version.
         .target(
             name: "CRaylib",
             exclude: [

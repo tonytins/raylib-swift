@@ -312,22 +312,14 @@ import ucrt
     #expect(TextFormat("%i★", Int32(3)) == "3★")
 }
 
-#if canImport(Darwin)
 /// Messages the trace log callback in `traceLogReachesRaylibsLogging` received.
-nonisolated(unsafe) private var loggedMessages: [(level: Int32, text: String)] = []
+nonisolated(unsafe) private var loggedMessages: [(level: TraceLogLevel, text: String)] = []
 
-// Apple platforms only: on Linux, Swift can't write a C function that takes a va_list, and
-// Swift 6.2 crashes compiling a TraceLogCallback closure rather than reporting it.
 @Test func traceLogReachesRaylibsLogging() {
     // The callback is global and other tests may log, so this checks what arrived rather
     // than the exact list.
     loggedMessages = []
-    SetTraceLogCallback { level, format, arguments in
-        guard let format, let arguments else { return }
-        var buffer = [CChar](repeating: 0, count: 1024)
-        guard vsnprintf(&buffer, buffer.count, format, arguments) >= 0 else { return }
-        loggedMessages.append((level, String(cString: buffer)))
-    }
+    SetTraceLogCallback { level, text in loggedMessages.append((level, text)) }
     defer {
         SetTraceLogCallback(nil)
         SetTraceLogLevel(.info)
@@ -336,16 +328,21 @@ nonisolated(unsafe) private var loggedMessages: [(level: Int32, text: String)] =
     SetTraceLogLevel(.info)
     TraceLog(.warning, "100% of \(3) ★")
     TraceLog(.debug, "below the level")
+    // Longer than the C side's stack buffer, so it takes the heap path.
+    let long = String(repeating: "raylib ", count: 200)
+    TraceLog(.info, long)
+    // raylib's own messages arrive formatted from its C format and arguments.
+    var size: Int32 = 0
+    #expect(LoadFileData("/no/such/raylib-swift-file", &size) == nil)
 
-    #expect(loggedMessages.contains { $0.level == 4 && $0.text == "100% of 3 ★" })
+    #expect(loggedMessages.contains { $0.level == .warning && $0.text == "100% of 3 ★" })
     #expect(!loggedMessages.contains { $0.text == "below the level" })
+    #expect(loggedMessages.contains { $0.level == .info && $0.text == long })
+    #expect(loggedMessages.contains {
+        $0.level == .warning && $0.text == "FILEIO: [/no/such/raylib-swift-file] Failed to open file"
+    })
 }
-#else
-@Test func traceLogIsCallable() {
-    // Below the default level, so it links and runs without printing.
-    TraceLog(.debug, "100% of \(3)")
-}
-#endif
+
 
 @Test func angleConversionsMatchRaylibsMacros() {
     #expect(DEG2RAD == PI / 180.0)

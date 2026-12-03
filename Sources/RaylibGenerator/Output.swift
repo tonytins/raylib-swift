@@ -134,12 +134,14 @@ public enum Output {
     ]
 
     /// The functions raylib-swift writes by hand in place of raylib's, because raylib's has
-    /// a bug the overload can't work around. The API notes rename the C function to
+    /// a bug or a C type an overload can't work around. The API notes rename the C function to
     /// `<name>RawValue`, as for an overload, but nothing is generated for it.
     ///
     /// - `TextInsert` and `TextInsertAlloc` read past the end of their text and drop
     ///   characters (raylib 6.0); the Swift ones are in TextInsert.swift.
-    public static let handWritten: [String] = ["TextInsert", "TextInsertAlloc"]
+    /// - `SetTraceLogCallback` takes a callback with a `va_list`, which Swift can't write on
+    ///   Linux; the Swift one, in TraceLog.swift, takes the finished message.
+    public static let handWritten: [String] = ["SetTraceLogCallback", "TextInsert", "TextInsertAlloc"]
 
     /// The overload tables together, so a test can pass just the ones it checks.
     struct OverloadTables {

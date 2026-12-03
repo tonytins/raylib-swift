@@ -82,6 +82,8 @@ Functions:
   SwiftName: 'SetConfigFlagsRawValue(_:)'
 - Name: SetTraceLogLevel
   SwiftName: 'SetTraceLogLevelRawValue(_:)'
+- Name: SetTraceLogCallback
+  SwiftName: 'SetTraceLogCallbackRawValue(_:)'
 - Name: MemAlloc
   SwiftName: 'MemAllocRawValue(_:)'
 - Name: MemRealloc

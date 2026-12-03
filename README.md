@@ -95,6 +95,7 @@ raylib's header on its own. Everything else is raylib's, unchanged.
 | `shader.locs[SHADER_LOC_VECTOR_VIEW] = GetShaderLocation(shader, "viewPos")` | `shader[.vectorView] = GetShaderLocation(shader, "viewPos")`, in `Int` |
 | `model.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = t` | `model.materials[0].maps[.diffuse].texture = t`; `.diffuse` and `.specular` are raylib's other names for `.albedo` and `.metalness`, as `.mapDiffuse` is for `.mapAlbedo` |
 | `TraceLog(LOG_WARNING, "Loaded %i", n)` (variadic) | `TraceLog(.warning, "Loaded \(n)")`, taking finished text; it honors `SetTraceLogLevel()` and callbacks, unlike `print()` |
+| `SetTraceLogCallback(cb)`, where `cb` gets a format and a `va_list` | `SetTraceLogCallback { level, message in … }`, with a `TraceLogLevel` and the finished message, on every platform (Swift can't receive a `va_list` on Linux) |
 | `LoadFontData(..., FONT_SDF, &count)` (an `int` holding a `FontType`) | `LoadFontData(..., .sdf, &count)` |
 | `camera.projection = CAMERA_PERSPECTIVE` (an `int` field) | `camera.projection = .perspective`; likewise `Image.format`, `Texture.format`, `NPatchInfo.layout` |
 | `angle*DEG2RAD` (a macro built from `PI`) | `angle * DEG2RAD`, and `RAD2DEG` |
@@ -162,7 +163,8 @@ written by hand. `raylib-swift-gen` reads the vendored `raylib.h` and writes the
   set, or `Unicode.Scalar`, `nullableParameters` take an optional where raylib gives
   `NULL` a meaning, `bitPatternResults` return `UInt32`, and `stringResults` return a
   copied `String`. Functions in `handWritten` get no overload: their C form is renamed
-  all the same, and the Swift one lives in `Sources/Raylib` (`TextInsert.swift`).
+  all the same, and the Swift one lives in `Sources/Raylib` (`TextInsert.swift`,
+  `TraceLog.swift`).
 - **`Fields.swift`** gives each renamed field a property of its Swift type under the
   field's own name, so `camera.projection` is a `CameraProjection`, and a memberwise
   initializer that takes it: `Camera3D(position:target:up:fovy:projection: .perspective)`.
@@ -200,10 +202,6 @@ fine-grained personal access token (contents and pull requests: read and write) 
   backend needs generated protocol headers and isn't enabled.
 - **Windows is untested.** `Package.swift` links the libraries raylib's Makefile uses on
   Windows, but no build has run there and CI doesn't cover it.
-- **`SetTraceLogCallback` works only on Apple platforms.** The callback takes a C
-  `va_list`, and on Linux Swift can't write a C function that takes one; Swift 6.2
-  crashes compiling such a closure rather than reporting an error. `TraceLog` itself
-  works everywhere.
 - **Stale enums after an update.** Clang's module cache doesn't track `.apinotes` files.
   If the Swift enums look wrong after regenerating, run `swift package clean`.
 - One warning from raylib's bundled `stb_vorbis.c` shows when building this package
